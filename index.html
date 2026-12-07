@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Watch</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#1f5c42">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Card Watch">
+<style>
+  :root{--bg:#f6f4ef;--text:#1c2421;--muted:#6b726d}
+  @media (prefers-color-scheme: dark){:root{--bg:#0c1411;--text:#ecf1ee;--muted:#93a39b}}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  body{display:grid;place-items:center;text-align:center}
+  small{color:var(--muted)}
+</style>
+</head>
+<body>
+<div><div style="font-size:40px">🎄</div><b>Card Watch</b><br><small id="msg">Loading…</small></div>
+<script>
+// This page is only a loader. It fetches the newest dashboard from your private
+// repo with the token saved on this device, so updates arrive without downloading.
+// No token yet (first visit): open the bundled copy, where you connect once.
+(async () => {
+  const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const token = get("acw_token"), repo = get("acw_repo") || "crjmaxi-bot/sports-card-tracker";
+  if (!token) { location.replace("app.html"); return; }
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/contents/dashboard.html`, {
+      cache: "no-store",
+      headers: {"Authorization": `Bearer ${token}`, "Accept": "application/vnd.github.raw+json", "X-GitHub-Api-Version": "2022-11-28"},
+    });
+    if (!res.ok) throw new Error(res.status);
+    const html = await res.text();
+    if (!html.includes("const DASH_VERSION")) throw new Error("not the dashboard");
+    document.open(); document.write(html); document.close();
+  } catch {
+    location.replace("app.html");
+  }
+})();
+</script>
+</body>
+</html>

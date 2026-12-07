@@ -1,0 +1,1447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Watch</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#1f5c42">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Card Watch">
+<style>
+:root{
+  --bg:#f6f4ef; --panel:#fffdf9; --soft:#efebe3; --line:#e5dfd3; --text:#1c2421; --muted:#6b726d;
+  --pine:#1f5c42; --pine-ink:#fff; --pine-soft:#e3efe8;
+  --berry:#b3263a; --berry-soft:#fbe7e9; --gold:#b8891a; --gold-soft:#fbf1d8;
+  --shadow:0 1px 2px rgba(28,36,33,.06); --lift:0 10px 30px rgba(28,36,33,.12);
+  --r:14px; --snow:rgba(140,172,205,.5);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0c1411; --panel:#121c18; --soft:#18241f; --line:#25332d; --text:#ecf1ee; --muted:#93a39b;
+    --pine:#4fae80; --pine-ink:#07110c; --pine-soft:#173327;
+    --berry:#ff7a8a; --berry-soft:#3a1a20; --gold:#f0c95c; --gold-soft:#33290f;
+    --shadow:none; --lift:0 10px 30px rgba(0,0,0,.45); --snow:rgba(255,255,255,.55);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--pine)}
+.hidden{display:none !important}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.page{position:relative;z-index:1}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px 80px}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px)}
+.bar::before{content:"";display:block;height:4px;background:repeating-linear-gradient(-45deg,var(--berry) 0 8px,color-mix(in srgb,var(--panel) 90%,var(--berry)) 8px 16px);opacity:.85}
+.bar-in{max-width:1240px;margin:0 auto;padding:12px 20px 10px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:9px}
+.brand-text{display:flex;flex-direction:column;line-height:1.15}
+.brand-text b{font-weight:750;font-size:17px;letter-spacing:-.01em}
+.brand svg{width:26px;height:26px}
+.star{transform-origin:13px 4px;animation:twinkle 2.6s ease-in-out infinite}
+@keyframes twinkle{0%,100%{transform:scale(1) rotate(0);filter:brightness(1)}50%{transform:scale(.8) rotate(18deg);filter:brightness(1.35)}}
+.lights{height:18px;position:relative;overflow:hidden}
+.lights svg{position:absolute;left:0;top:0;width:100%;height:18px}
+.lights path{fill:none;stroke:var(--muted);stroke-opacity:.45;stroke-width:1}
+.bulb{position:absolute;width:6px;height:9px;border-radius:45% 45% 50% 50%;animation:glow 3.2s ease-in-out infinite;transform:translateX(-3px)}
+.bulb::before{content:"";position:absolute;left:1px;top:-2px;width:4px;height:3px;border-radius:1px;background:var(--muted);opacity:.6}
+.bulb.r{background:#d63a4a;color:#d63a4a}.bulb.g{background:#2f9a62;color:#2f9a62}.bulb.y{background:#e8b730;color:#e8b730}.bulb.b{background:#3a7bd5;color:#3a7bd5}
+@keyframes glow{0%,100%{filter:brightness(.62) saturate(.7);box-shadow:none}50%{filter:brightness(1.15) saturate(1.1);box-shadow:0 0 9px 1px currentColor}}
+.tabs{display:flex;gap:2px;background:var(--soft);padding:3px;border-radius:11px;position:relative}
+.tab{border:0;background:none;padding:6px 14px;border-radius:9px;font-weight:600;color:var(--muted);transition:color .2s;position:relative;z-index:1}
+.tab.on{color:var(--text)}
+.glider{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:9px;z-index:0;pointer-events:none;box-shadow:var(--shadow);
+  background:linear-gradient(110deg,var(--panel) 30%,color-mix(in srgb,var(--gold) 22%,var(--panel)) 50%,var(--panel) 70%);background-size:260% 100%;
+  animation:shine 6s ease-in-out infinite;transition:transform .42s cubic-bezier(.3,.7,.15,1.05),width .42s cubic-bezier(.3,.7,.15,1.05)}
+.glider.still{transition:none}
+.spacer{flex:1}
+.updated{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:5px;white-space:nowrap;min-height:15px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--pine);box-shadow:0 0 0 3px var(--pine-soft)}
+.dot.stale{background:var(--gold)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:7px 14px;font-weight:600;box-shadow:var(--shadow);transition:border-color .15s,transform .1s,background .15s;white-space:nowrap}
+.btn:hover{border-color:var(--pine)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--pine);color:var(--pine-ink);border-color:var(--pine);position:relative;overflow:hidden}
+.btn.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
+.left-n{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.22);font-size:12px;font-variant-numeric:tabular-nums}
+.left-n:empty{display:none}
+.btn.primary:hover::after{transform:translateX(120%);transition:transform .8s cubic-bezier(.3,.6,.2,1)}
+.btn.ghost{background:none;border-color:transparent;box-shadow:none;color:var(--muted)}
+.btn.ghost:hover{color:var(--text);background:var(--soft)}
+.btn.danger:hover{color:var(--berry)}
+.btn.small{padding:4px 10px;font-size:13px}
+.btn.icon{padding:6px 9px}
+.btn:disabled{opacity:.55;cursor:default}
+.spin{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;display:inline-block;vertical-align:-2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.notice{margin:14px 0 0;border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;animation:rise .25s ease}
+.notice.info{background:var(--pine-soft)}
+.notice.warn{background:var(--gold-soft);color:var(--gold)}
+.notice.err{background:var(--berry-soft);color:var(--berry)}
+@keyframes rise{from{transform:translateY(-8px) scale(.98)}to{transform:none}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,calc(100% + 40px));background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;pointer-events:none;visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s;z-index:60;box-shadow:var(--lift)}
+.toast.on{transform:translate(-50%,0);visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+
+/* toolbar */
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 10px}
+.seg{display:flex;background:var(--soft);padding:3px;border-radius:12px;position:relative}
+.seg button{border:0;background:none;padding:7px 13px;border-radius:9px;font-weight:600;color:var(--muted);transition:color .2s;position:relative;z-index:1;white-space:nowrap}
+.seg button.on{color:var(--text)}
+.seg button[data-type=rare].on{color:#6a4fd0}
+.seg button[data-type=lots].on{color:#2a6db0}
+.seg .n{font-weight:500;opacity:.65;margin-left:5px;font-variant-numeric:tabular-nums}
+.seg button[data-type=case].on{color:var(--gold)}
+.short{display:none}
+.field{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 11px;transition:border-color .15s,box-shadow .15s;min-width:0}
+.field:focus{outline:none;border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-soft)}
+#q{flex:1;min-width:200px}
+.break{flex-basis:100%;height:0}
+#maxPrice{width:100px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.pill{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--muted);transition:background-color .15s,border-color .15s,color .15s,transform .1s}
+.pill:active{transform:scale(.96)}
+.pill:hover{border-color:var(--pine);color:var(--text)}
+.pill.on{background:var(--text);border-color:var(--text);color:var(--bg)}
+.pill .n{font-weight:500;opacity:.7;margin-left:5px}
+.sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.count{color:var(--muted);font-size:13px;margin:-6px 0 12px}
+
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow);transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,border-color .2s;content-visibility:auto;contain-intrinsic-size:auto 360px;animation:risein .45s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--d,0ms)}
+.card:hover{transform:translateY(-4px) rotate(-1deg);box-shadow:var(--lift)}
+.card.rare{border-color:color-mix(in srgb,#8a6cf0 45%,var(--line))}
+.card.case{border-color:color-mix(in srgb,var(--gold) 60%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 25%,transparent),var(--shadow)}
+@keyframes risein{from{transform:translateY(16px) scale(.96)}to{transform:none}}
+.thumb{display:block;aspect-ratio:1/1;background:var(--soft);position:relative;text-decoration:none;color:var(--muted);font-size:12px}
+.thumb{overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:contain;display:block}
+/* a cover that slides down off the photo once it has loaded (the photo itself is never hidden,
+   so the browser always downloads it) */
+.thumb::before{content:"";position:absolute;inset:0;z-index:1;background:var(--soft);transform:translateY(0);transition:transform .55s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.thumb.loaded::before{transform:translateY(101%)}
+.thumb .badges,.thumb .ribbon,.thumb .ph{z-index:2}
+.thumb::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 48%,rgba(255,255,255,.15) 54%,transparent 64%);transform:translateX(-130%);transition:transform 0s}
+.card:hover .thumb::after{transform:translateX(130%);transition:transform .9s cubic-bezier(.3,.6,.2,1)}
+.thumb .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.badges{position:absolute;top:8px;right:8px;display:flex;gap:4px}
+.ribbon{position:absolute;left:0;right:0;bottom:0;padding:5px 10px;font-size:11.5px;font-weight:700;letter-spacing:.02em;color:#4a3200;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:linear-gradient(110deg,#efc75e 0%,#fbe6a6 40%,#fff6d8 50%,#fbe6a6 60%,#efc75e 100%);background-size:250% 100%;animation:shine 4s ease-in-out infinite}
+.tag{font-size:10.5px;font-weight:700;letter-spacing:.03em;padding:2px 7px;border-radius:6px;white-space:nowrap}
+
+.tag.soon{background:var(--berry-soft);color:var(--berry)}
+.tag.bin{background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--text);box-shadow:var(--shadow)}
+.tag.offer{background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--muted);box-shadow:var(--shadow)}
+.tag.case{color:#5a3d00;background:linear-gradient(110deg,#f3d27a 0%,#fff1c2 45%,#e9b94a 55%,#f3d27a 100%);background-size:220% 100%;animation:shine 3.5s ease-in-out infinite}
+@keyframes shine{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+.ribbon.rare{color:#2b1a66;background:linear-gradient(110deg,#cdbcff 0%,#a8e4ff 22%,#c3ffe0 40%,#fff0b8 58%,#ffc4e6 76%,#cdbcff 100%);background-size:300% 100%;animation-duration:5s}
+.ribbon.one{color:#3b2300;background:linear-gradient(110deg,#ff9fd2,#ffd88a,#9dffcf,#8ec9ff,#d3a6ff,#ff9fd2);background-size:300% 100%;animation-duration:3s}
+.ribbon.lot{color:#0e3a66;background:linear-gradient(110deg,#bcdcff 0%,#eaf4ff 40%,#ffffff 50%,#eaf4ff 60%,#bcdcff 100%);background-size:250% 100%}
+.tag.new{color:#0d4d2c;background:linear-gradient(110deg,#bfe8cf 0%,#e9fbf0 45%,#a9dfbf 55%,#bfe8cf 100%);background-size:220% 100%;animation:shine 4s ease-in-out infinite}
+.tag.serial{color:#2b1a66;background:linear-gradient(110deg,#d9ccff,#bdeaff,#d4ffe9,#fff3c4,#ffd3ec,#d9ccff);background-size:300% 100%;animation:shine 5s ease-in-out infinite}
+.body{padding:11px 12px 12px;display:flex;flex-direction:column;gap:5px;flex:1}
+.who{font-size:12px;font-weight:700;color:var(--pine);display:flex;gap:6px;align-items:center}
+.who .sp{font-weight:600;color:var(--muted)}
+.title{font-weight:600;font-size:13.5px;color:var(--text);text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em}
+.title:hover{color:var(--pine)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.price{font-size:18px;font-weight:750;letter-spacing:-.01em}
+.left{font-weight:600;font-size:13px;white-space:nowrap}
+.left.soon{color:var(--berry)}
+.meta{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{grid-column:1/-1;border:1px dashed var(--line);border-radius:var(--r);padding:56px 20px;text-align:center;color:var(--muted);background:color-mix(in srgb,var(--panel) 70%,transparent)}
+.empty b{display:block;font-size:28px;margin-bottom:6px}
+.skel{background:linear-gradient(90deg,var(--soft) 25%,var(--panel) 50%,var(--soft) 75%);background-size:200% 100%;animation:shimmer 1.2s infinite;border-radius:var(--r);height:330px;border:1px solid var(--line)}
+@keyframes shimmer{to{background-position:-200% 0}}
+#more{height:1px}
+
+/* settings */
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow);margin-bottom:18px}
+.panel h2{font-size:15px;margin:0 0 4px}
+.help{color:var(--muted);font-size:13px;margin:0 0 14px}
+.add{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.add input{flex:1;min-width:140px}
+.group{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:16px 0 2px}
+.prow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.prow.paused .pname,.prow.paused .pmeta{opacity:.45}
+.pinfo{flex:1;min-width:0}
+.pname{font-weight:600}
+.pmeta{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcount{color:var(--muted);font-size:13px;white-space:nowrap;text-align:right}
+.pcount b{color:var(--text)}
+.pacts{display:flex;gap:2px}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:12px}
+label.f .field{font-size:14px;font-weight:400;color:var(--text);background:var(--soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sw{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.sw:first-of-type{border-top:0}
+.sw span{flex:1}
+.sw small{display:block;color:var(--muted)}
+.sw input{appearance:none;width:38px;height:22px;border-radius:999px;background:var(--line);position:relative;transition:background .2s;flex-shrink:0;cursor:pointer;margin:0}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw input:checked{background:var(--pine)}
+.sw input:checked::after{transform:translateX(16px)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:8px;padding:3px 4px 3px 9px;font-size:12.5px}
+.chip button{border:0;background:none;color:var(--muted);padding:0 5px;border-radius:5px;font-size:14px;line-height:1}
+.chip button:hover{color:var(--berry);background:var(--berry-soft)}
+.setname{font-size:12.5px;font-weight:600;margin-top:10px}
+details.sweep summary{cursor:pointer;font-size:13px;font-weight:600;padding:6px 0}
+details.sweep summary .help{font-weight:400;margin:0}
+#swList{max-height:260px;overflow:auto}
+.caseadd{display:grid;grid-template-columns:120px 1fr 1fr auto;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.savebar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--pine);border-radius:14px;padding:10px 12px 10px 16px;box-shadow:var(--lift);z-index:30;animation:rise .2s ease}
+.savebar span{font-weight:600;margin-right:8px}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text);padding:20px;width:min(460px,calc(100vw - 32px));box-shadow:var(--lift)}
+dialog::backdrop{background:rgba(10,16,13,.45);backdrop-filter:blur(2px)}
+dialog h2{margin:0 0 14px;font-size:16px}
+.dacts{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.connect{max-width:460px;margin:70px auto}
+.connect ol{padding-left:18px;color:var(--muted)}
+.connect li{margin-bottom:4px}
+
+@media (max-width:820px){
+  .wrap{padding:0 14px 80px}
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .panel{padding:16px 14px}
+  .prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}
+  .pinfo{grid-column:1;grid-row:1}
+  .pcount{grid-column:1;grid-row:2;text-align:left;font-size:12px}
+  .pacts{grid-column:2;grid-row:1/3;align-self:center}
+  .pacts .btn{padding:4px 6px}
+  .add{display:grid;grid-template-columns:minmax(0,1fr) auto auto}
+  .add input{min-width:0}
+  .bar-in{display:grid;grid-template-columns:1fr auto auto;gap:8px 6px;padding:10px 14px 6px}
+  .tabs{grid-column:1/-1;grid-row:2}
+  .tab{flex:1}
+  #disconnectBtn,.spacer{display:none}
+  #runBtn{padding:7px 12px}
+  .tools > *,#maxPrice{width:100%;min-width:0}
+  .tools{display:grid;grid-template-columns:1fr 1fr 84px;gap:8px}
+  .seg,#q{grid-column:1/-1}
+  .break{display:none}
+  .seg{overflow-x:auto;scrollbar-width:none;margin:0 -14px;border-radius:0;padding:3px 14px;scroll-padding:14px}
+  .seg::-webkit-scrollbar{display:none}
+  .seg button{flex:0 0 auto;padding:7px 11px}
+  .long{display:none}.short{display:inline}
+  .pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px 12px;padding:0 14px}
+  .pills::-webkit-scrollbar{display:none}
+  .pill{flex-shrink:0}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+  .price{font-size:16px}
+  .left{font-size:12px}
+  .caseadd{grid-template-columns:1fr 1fr}
+  .caseadd button{grid-column:1/-1}
+}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="page">
+
+<!-- CONNECT -->
+<section id="connect" class="wrap hidden">
+  <div class="connect">
+    <div class="panel">
+      <h2 style="font-size:18px">Connect Card Watch</h2>
+      <p class="help">The dashboard reads listings from your GitHub repo and saves player changes back to it. Your token stays in this browser only.</p>
+      <label class="f">Repository (owner/name)<input class="field" id="repoInput" value="crjmaxi-bot/sports-card-tracker" autocomplete="off"></label>
+      <label class="f">GitHub token<input class="field" id="tokenInput" type="password" placeholder="github_pat_..." autocomplete="off"></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="connectBtn">Connect</button>
+        <button class="btn" id="demoBtn">Preview with sample data</button>
+      </div>
+      <div id="connectErr" class="notice err hidden"></div>
+      <details style="margin-top:16px">
+        <summary style="cursor:pointer;font-weight:600">How do I get a token?</summary>
+        <ol>
+          <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Settings → Fine-grained tokens → Generate new token</a>.</li>
+          <li>Name it "Auction dashboard", set an expiration, and under <b>Repository access</b> choose <b>Only select repositories</b> → <i>sports-card-tracker</i>.</li>
+          <li>Under <b>Permissions → Repository permissions</b> set <b>Contents: Read and write</b> and <b>Actions: Read and write</b>.</li>
+          <li>Click <b>Generate token</b>, copy it and paste it above.</li>
+        </ol>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- APP -->
+<section id="app" class="hidden">
+  <div class="bar">
+    <div class="bar-in">
+      <div class="brand">
+        <svg viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M13 5 L20 14 H16.5 L21.5 20.5 H4.5 L9.5 14 H6 Z" fill="var(--pine)"/>
+          <rect x="11.3" y="20.5" width="3.4" height="3.2" rx=".6" fill="#8a5a2b"/>
+          <circle cx="10.5" cy="16" r="1.1" fill="var(--berry)"/><circle cx="15.5" cy="12.5" r="1" fill="var(--gold)"/><circle cx="15" cy="18.3" r="1" fill="#e8b730"/>
+          <path class="star" d="M13 1.2 l.95 1.95 2.15.3-1.55 1.5.37 2.13L13 6.1l-1.92 1 .37-2.13-1.55-1.5 2.15-.3z" fill="var(--gold)"/>
+        </svg>
+        <div class="brand-text"><b>Card Watch</b><span class="updated" id="updated"></span></div>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Pages">
+        <span class="glider still" aria-hidden="true"></span>
+        <button class="tab on" role="tab" aria-selected="true" data-tab="listings">Listings</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="players">Players &amp; settings</button>
+      </nav>
+      <div class="spacer"></div>
+      <button class="btn icon ghost" id="snowBtn" title="Snow on/off" aria-label="Turn snow on or off" aria-pressed="true">❄</button>
+      <button class="btn primary" id="runBtn">Search eBay now <span class="left-n" id="runsLeft" aria-label="manual searches left today"></span></button>
+      <button class="btn ghost" id="disconnectBtn">Disconnect</button>
+    </div>
+    <div class="lights" id="lights" aria-hidden="true"></div>
+  </div>
+
+  <div class="wrap">
+    <div id="status" class="notice hidden"></div>
+
+    <!-- LISTINGS -->
+    <div id="tab-listings">
+      <div class="tools">
+        <div class="seg" id="typeSeg" role="tablist" aria-label="What to show">
+          <span class="glider still" aria-hidden="true"></span>
+          <button role="tab" aria-selected="true" data-type="auction" class="on">Auctions<span class="n" id="nAuction">0</span></button>
+          <button role="tab" aria-selected="false" data-type="bin"><span class="long">Buy It Now</span><span class="short">BIN</span><span class="n" id="nBin">0</span></button>
+          <button role="tab" aria-selected="false" data-type="case">🔥 <span class="long">Case hits</span><span class="short">Case</span><span class="n" id="nCase">0</span></button>
+          <button role="tab" aria-selected="false" data-type="rare" title="Numbered soccer cards, any player">💎 /<span id="rareMax">250</span><span class="n" id="nRare">0</span></button>
+          <button role="tab" aria-selected="false" data-type="lots" title="Soccer lots with deal keywords, any player">📦 Lots<span class="n" id="nLots">0</span></button>
+        </div>
+        <span class="break" aria-hidden="true"></span>
+        <input class="field" type="search" id="q" placeholder="Search titles: Prizm, auto, PSA 10, /99" aria-label="Search titles">
+        <select class="field" id="who" aria-label="Filter"></select>
+        <select class="field" id="sort" aria-label="Sort"></select>
+        <input class="field" type="number" id="maxPrice" placeholder="Max $" min="0" aria-label="Maximum price in dollars">
+      </div>
+      <div class="pills" id="pills">
+        <span id="sportPills" style="display:contents"></span>
+        <span class="sep" id="sportSep"></span>
+        <button class="pill" data-quick="new">Listed in 24h<span class="n" id="nNew">0</span></button>
+        <button class="pill" data-quick="ending">Ending in 24h<span class="n" id="nEnding">0</span></button>
+        <button class="pill" data-quick="nobids">No bids<span class="n" id="nNoBids">0</span></button>
+        <button class="pill" data-quick="mine">My players only</button>
+        <button class="pill" data-quick="deals">Deals only<span class="n" id="nDeals">0</span></button>
+        </div>
+      <div class="count" id="countLine" aria-live="polite"></div>
+      <div class="grid" id="grid"></div>
+      <div id="more"></div>
+    </div>
+
+    <!-- PLAYERS + SETTINGS -->
+    <div id="tab-players" class="hidden">
+      <div class="cols">
+        <div>
+          <div class="panel">
+            <h2>Players</h2>
+            <p class="help">Listings are kept when the title contains the player's full name.</p>
+            <div class="add">
+              <input class="field" id="addName" placeholder="Add a player, e.g. Lamine Yamal">
+              <select class="field" id="addSport"></select>
+              <button class="btn primary" id="addBtn">Add</button>
+            </div>
+            <div id="playerRows"></div>
+          </div>
+          <div class="panel">
+            <h2>Search settings</h2>
+            <p class="help">Apply to every player.</p>
+            <label class="f">Where to search
+              <select class="field" id="sCategory">
+                <option value="64482">Sports memorabilia, cards &amp; fan shop</option>
+                <option value="212">Sports trading cards only</option>
+                <option value="">All of eBay</option>
+              </select>
+            </label>
+            <label class="f">Buy It Now listings to show
+              <select class="field" id="sBinHours">
+                <option value="24">Listed in the last 24 hours</option>
+                <option value="48">Listed in the last 2 days</option>
+                <option value="72">Listed in the last 3 days</option>
+                <option value="0">Don't look for Buy It Now</option>
+              </select>
+            </label>
+            <label class="f">Only auctions ending within
+              <select class="field" id="sEndingWithin">
+                <option value="">Any time</option>
+                <option value="24">24 hours</option>
+                <option value="48">2 days</option>
+                <option value="72">3 days</option>
+                <option value="168">7 days</option>
+              </select>
+            </label>
+            <label class="f">Skip titles containing (comma separated)<input class="field" id="sExclude"></label>
+            <button class="btn small ghost" id="disconnect2" style="margin-top:4px">Disconnect this browser</button>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <h2>Phone alerts</h2>
+            <p class="help">Sent to the ntfy app. Alerts between 11&nbsp;PM and 7&nbsp;AM arrive silently.</p>
+            <label class="sw"><span><b>🔥 New case hit listed</b><small>Any case hit from the list, as soon as it's found</small></span><input type="checkbox" id="aCase"></label>
+            <label class="sw"><span><b>💎 New numbered /50 or lower</b><small>Any soccer player, lowest print runs first</small></span><input type="checkbox" id="aRare"></label>
+            <label class="sw"><span><b>📦 New lot with deal keywords</b><small>Soccer lots mentioning numbered, case hit, rare and so on</small></span><input type="checkbox" id="aLots"></label>
+            <label class="sw"><span><b>New auction listed</b><small>When a new auction appears for one of your players</small></span><input type="checkbox" id="aNew"></label>
+            <label class="sw"><span><b>New Buy It Now listed</b><small>When a new Buy It Now appears</small></span><input type="checkbox" id="aBin"></label>
+            <label class="sw"><span><b>Auction about to end</b><small>Each auction ending within 45 minutes</small></span><input type="checkbox" id="aEnding"></label>
+          </div>
+          <div class="panel">
+            <h2>🔥 Case hits</h2>
+            <p class="help">Listings with these inserts get a gold case-hit badge. Turn on a sport below to also find these case hits for <b>every</b> player, not just yours.</p>
+            <div id="caseSearch"></div>
+            <div id="caseList"></div>
+            <div class="caseadd" id="caseAddRow">
+              <select class="field" id="caseSport"></select>
+              <input class="field" id="caseSet" placeholder="Set (Topps Merlin)">
+              <input class="field" id="caseInsert" placeholder="Insert (Mystic Nights)">
+              <button class="btn" id="caseAdd">Add</button>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>💎 Rare numbers &amp; 📦 Lots</h2>
+            <p class="help">These search every soccer card on eBay, not just your players, and show what was listed recently.</p>
+            <label class="sw"><span><b>Find numbered soccer cards</b><small>Any player, shown in the 💎 view</small></span><input type="checkbox" id="rOn"></label>
+            <div class="two" style="margin-top:6px">
+              <label class="f">Numbered to
+                <select class="field" id="rMax">
+                  <option value="1">1/1 only</option><option value="5">/5 or lower</option><option value="10">/10 or lower</option>
+                  <option value="25">/25 or lower</option><option value="50">/50 or lower</option><option value="99">/99 or lower</option>
+                  <option value="150">/150 or lower</option><option value="199">/199 or lower</option><option value="250">/250 or lower</option>
+                </select>
+              </label>
+              <label class="f">Phone alert for
+                <select class="field" id="rAlert">
+                  <option value="1">1/1 only</option><option value="5">/5 or lower</option><option value="10">/10 or lower</option>
+                  <option value="25">/25 or lower</option><option value="50">/50 or lower</option><option value="99">/99 or lower</option>
+                  <option value="250">everything shown</option>
+                </select>
+              </label>
+              <label class="f">Listed in the last
+                <select class="field" id="rHours"><option value="12">12 hours</option><option value="24">24 hours</option><option value="48">2 days</option></select>
+              </label>
+            </div>
+            <label class="sw"><span><b>Find soccer lots</b><small>Every live lot auction (read in full once a day) plus recent Buy It Now lots, shown in the 📦 view</small></span><input type="checkbox" id="lOn"></label>
+            <div class="two" style="margin-top:6px">
+              <label class="f">Show
+                <select class="field" id="lMode"><option value="all">Every soccer lot</option><option value="deals">Only lots with deal keywords</option></select>
+              </label>
+              <label class="f">Buy It Now lots listed in the last
+                <select class="field" id="lHours"><option value="24">24 hours</option><option value="48">2 days</option><option value="72">3 days</option><option value="168">7 days</option><option value="336">14 days</option></select>
+              </label>
+            </div>
+            <p class="help" style="margin:-4px 0 8px">Deal keywords are highlighted on each lot, power the "Deals only" button, and decide which new lots send a phone alert.</p>
+            <div class="setname">Deal keywords</div>
+            <div class="chips" id="kwList"></div>
+            <div class="add" style="margin-top:8px">
+              <input class="field" id="kwAdd" placeholder="Add a keyword, e.g. refractor" aria-label="Add a deal keyword">
+              <button class="btn" id="kwBtn">Add</button>
+            </div>
+            <label class="sw" style="margin-top:10px"><span><b>Also sweep players by name (💎 view)</b><small>Catches numbered cards a seller filed under the wrong sport</small></span><input type="checkbox" id="swOn"></label>
+            <details class="sweep">
+              <summary><span id="swCount">0</span> players in the sweep <span class="help">(tap to edit)</span></summary>
+              <input class="field" id="swFind" placeholder="Find a player in the list" aria-label="Find a player in the sweep" style="width:100%;margin:4px 0 6px">
+              <div class="chips" id="swList"></div>
+              <div class="add" style="margin-top:8px">
+                <input class="field" id="swAdd" placeholder="Add a player, e.g. Desire Doue" aria-label="Add a player to the sweep">
+                <button class="btn" id="swBtn">Add</button>
+              </div>
+            </details>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="savebar hidden" id="saveBar">
+    <span>Unsaved changes</span>
+    <button class="btn" id="discardBtn">Discard</button>
+    <button class="btn primary" id="saveBtn">Save to GitHub</button>
+  </div>
+</section>
+</div>
+
+<dialog id="editDlg">
+  <h2 id="editTitle">Edit player</h2>
+  <div class="two">
+    <label class="f">Player name<input class="field" id="fName"></label>
+    <label class="f">Sport<select class="field" id="fSport"></select></label>
+  </div>
+  <label class="f">Other spellings (comma separated)<input class="field" id="fAliases" placeholder="e.g. Fermín López"></label>
+  <label class="f">Extra search words<input class="field" id="fExtra" placeholder="optional, e.g. Prizm"></label>
+  <label class="f">Skip titles containing (comma separated)<input class="field" id="fExclude" placeholder="optional, e.g. jersey, photo"></label>
+  <div class="two">
+    <label class="f">Min price ($)<input class="field" id="fMin" type="number" min="0"></label>
+    <label class="f">Max price ($)<input class="field" id="fMax" type="number" min="0"></label>
+  </div>
+  <div class="dacts">
+    <button class="btn" id="fCancel">Cancel</button>
+    <button class="btn primary" id="fSave">Done</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const WORKFLOW = "morning_auctions.yml";
+  const DASH_VERSION = "2026-12-07.1";   // bump on every change; the page checks GitHub for a newer one
+  const PAGE = 48;
+  const HOUR = 3600e3, DAY = 24 * HOUR;
+  const SPORTS = {soccer:"⚽ Soccer", basketball:"🏀 Basketball", football:"🏈 Football", baseball:"⚾ Baseball", hockey:"🏒 Hockey", other:"Other"};
+  const store = {
+    get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+    set(k,v){ try { localStorage.setItem(k,v); } catch {} },
+    del(k){ try { localStorage.removeItem(k); } catch {} },
+  };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fold = s => String(s ?? "").normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase();
+  const csv = s => String(s || "").split(",").map(x => x.trim()).filter(Boolean);
+  const num = v => v === "" || v == null ? null : Number(v);
+  const sportOf = p => SPORTS[p?.sport] ? p.sport : "soccer";
+
+  // ---------- print runs ("Gold /50" -> 50), same rules as the search program ----------
+  const SERIAL_RE = /(?<![\d/.$,])(?:#\s*)?(\d{1,3})?\s*\/\s*(\d{1,3})(?![\d/%.,])/g;
+  const NUMBERED_RE = /(?:numbered|#'?d|serial(?:ly)?(?: numbered)?)\s*(?:to|out of|of|\/)\s*#?\s*(\d{1,3})(?!\d)/g;
+  function serialOf(title) {
+    const t = fold(title);
+    if (/\b(?:1\s*\/\s*1|1\s*of\s*1|one\s*of\s*one)\b/.test(t)) return 1;
+    let best = null;
+    for (const m of t.matchAll(SERIAL_RE)) {
+      const den = +m[2]; if (!den) continue;
+      if (/\d\d-$/.test(t.slice(Math.max(0, m.index - 3), m.index)) || /^-\d\d/.test(t.slice(m.index + m[0].length))) continue;
+      if (m[1] != null) {
+        const n = +m[1];
+        if (!n || n > den) continue;
+        if (m[1].length === 2 && m[2].length === 2 && den === n + 1 && n >= 10 && n <= 40) continue;
+      }
+      best = best == null ? den : Math.min(best, den);
+    }
+    for (const m of t.matchAll(NUMBERED_RE)) { const den = +m[1]; if (den) best = best == null ? den : Math.min(best, den); }
+    return best;
+  }
+
+  const SWEEP_DEFAULT = ["Lamine Yamal", "Kylian Mbappe", "Erling Haaland", "Jude Bellingham", "Vinicius Junior", "Mohamed Salah", "Harry Kane", "Bukayo Saka", "Cole Palmer", "Phil Foden", "Florian Wirtz", "Jamal Musiala", "Pedri", "Gavi", "Rodri", "Kevin De Bruyne", "Lautaro Martinez", "Julian Alvarez", "Victor Osimhen", "Rafael Leao", "Khvicha Kvaratskhelia", "Ousmane Dembele", "Raphinha", "Robert Lewandowski", "Martin Odegaard", "Declan Rice", "Federico Valverde", "Rodrygo", "Endrick", "Alexander Isak", "Viktor Gyokeres", "Bruno Fernandes", "Son Heung-min", "Heung-Min Son", "Vinicius Jr", "Achraf Hakimi", "Virgil van Dijk", "Alexis Mac Allister", "Enzo Fernandez", "Moises Caicedo", "Michael Olise", "Xavi Simons", "Arda Guler", "Nico Williams", "Joao Neves", "Vitinha", "Desire Doue", "Bradley Barcola", "Kenan Yildiz", "Dusan Vlahovic", "Benjamin Sesko", "Alejandro Garnacho", "Kobbie Mainoo", "Marcus Rashford", "Jeremie Frimpong", "Leroy Sane", "Serhou Guirassy", "Jonathan David", "Antoine Griezmann", "Christian Pulisic", "Weston McKennie", "Gio Reyna", "Folarin Balogun", "Alphonso Davies", "Santiago Gimenez", "Lionel Messi", "Cristiano Ronaldo", "Neymar", "Luka Modric", "Toni Kroos", "Mikel Oyarzabal", "Dani Olmo", "Ferran Torres", "Joao Felix", "Rafael Leao", "Hugo Ekitike", "Alexis Sanchez", "Kai Havertz", "Gabriel Martinelli", "Rasmus Hojlund", "Mason Mount", "Trent Alexander-Arnold", "Joshua Kimmich", "Antonio Rudiger", "William Saliba", "Estevao", "Franco Mastantuono", "Pau Cubarsi", "Lennart Karl", "Max Dowman", "Rio Ngumoha", "Konstantinos Karetsas", "Jorrel Hato", "Dean Huijsen", "Leny Yoro", "Warren Zaire-Emery", "Ethan Nwaneri", "Myles Lewis-Skelly", "Mathys Tel", "Chido Obi", "Kendry Paez", "Claudio Echeverri", "Jobe Bellingham", "Assan Ouedraogo", "Geovany Quenda", "Roony Bardghji", "Marc Guiu", "Alejandro Balde", "Marc Casado", "Nico Paz", "Senny Mayulu", "Malick Fofana", "Johan Bakayoko", "Savinho", "Rayan Cherki", "Samu Omorodion", "Tyler Dibling", "Archie Gray", "Lucas Bergvall", "Mikey Moore", "Joao Pedro", "Fermin Lopez", "Jeremy Jacquet", "Ibrahim Mbaye", "Trey Nyoni", "Lewis Koumas", "Oscar Bobb", "Antonio Nusa", "Victor Munoz", "Karim Adeyemi", "Yan Diomande", "Valentin Carboni", "Wilson Odobert", "Pele", "Diego Maradona", "Ronaldinho", "Zinedine Zidane", "Thierry Henry", "Kaka", "Ronaldo Nazario", "Paolo Maldini", "Andrea Pirlo", "Francesco Totti", "Steven Gerrard", "Frank Lampard", "Wayne Rooney", "David Beckham", "Zlatan Ibrahimovic", "Johan Cruyff", "Franz Beckenbauer", "George Best", "Eric Cantona", "Andres Iniesta", "Roberto Baggio", "Alessandro Del Piero", "Gianluigi Buffon", "Fernando Torres", "Didier Drogba", "Sergio Aguero", "Luis Suarez", "Karim Benzema", "Iker Casillas", "Xavi Hernandez", "Aitana Bonmati", "Alexia Putellas", "Sam Kerr", "Trinity Rodman", "Alyssa Thompson", "Sophia Wilson", "Alex Morgan", "Mia Hamm", "Megan Rapinoe", "Linda Caicedo", "Dominik Szoboszlai", "Ryan Gravenberch", "Cody Gakpo", "Luis Diaz", "Diogo Jota", "Darwin Nunez", "Ibrahima Konate", "Andrew Robertson", "Alisson Becker", "Federico Chiesa", "Milos Kerkez", "Giorgi Mamardashvili", "Gabriel Jesus", "Leandro Trossard", "Riccardo Calafiori", "Gabriel Magalhaes", "David Raya", "Noni Madueke", "Eberechi Eze", "Mikel Merino", "Martin Zubimendi", "Omar Marmoush", "Jeremy Doku", "Josko Gvardiol", "Ruben Dias", "Bernardo Silva", "Tijjani Reijnders", "Rayan Ait-Nouri", "Gianluigi Donnarumma", "Nico O'Reilly", "Nicolas Jackson", "Christopher Nkunku", "Reece James", "Levi Colwill", "Pedro Neto", "Liam Delap", "Jamie Gittens", "Malo Gusto", "Marc Cucurella", "Andrey Santos", "Matheus Cunha", "Bryan Mbeumo", "Amad Diallo", "Lisandro Martinez", "Andre Onana", "Patrick Dorgu", "James Maddison", "Dejan Kulusevski", "Micky van de Ven", "Cristian Romero", "Mohammed Kudus", "Dominic Solanke", "Richarlison", "Brennan Johnson", "Pedro Porro", "Bruno Guimaraes", "Anthony Gordon", "Sandro Tonali", "Nick Woltemade", "Tino Livramento", "Joelinton", "Ollie Watkins", "Morgan Rogers", "Emiliano Martinez", "Youri Tielemans", "John McGinn", "Amadou Onana", "Kaoru Mitoma", "Carlos Baleba", "Yankuba Minteh", "Georginio Rutter", "Antoine Semenyo", "Jarrod Bowen", "Lucas Paqueta", "Adam Wharton", "Marc Guehi", "Jean-Philippe Mateta", "Ismaila Sarr", "Elliot Anderson", "Morgan Gibbs-White", "Callum Hudson-Odoi", "Alex Iwobi", "Iliman Ndiaye", "Jordan Pickford", "John Stones", "Kyle Walker", "Ezri Konsa", "Ben White", "Thibaut Courtois", "Eder Militao", "David Alaba", "Aurelien Tchouameni", "Eduardo Camavinga", "Dani Carvajal", "Brahim Diaz", "Gonzalo Garcia", "Alvaro Carreras", "Frenkie de Jong", "Ronald Araujo", "Jules Kounde", "Marc-Andre ter Stegen", "Joan Garcia", "Marc Bernal", "Alexander Sorloth", "Conor Gallagher", "Koke", "Jan Oblak", "Giuliano Simeone", "Thiago Almada", "Alex Baena", "Johnny Cardoso", "Inaki Williams", "Oihan Sancet", "Takefusa Kubo", "Isco", "Iago Aspas", "Yeremy Pino", "Unai Simon", "Alvaro Morata", "Fabian Ruiz", "Marcus Thuram", "Nicolo Barella", "Hakan Calhanoglu", "Federico Dimarco", "Alessandro Bastoni", "Denzel Dumfries", "Yann Sommer", "Ange-Yoan Bonny", "Francesco Pio Esposito", "Mike Maignan", "Youssouf Fofana", "Adrien Rabiot", "Samuele Ricci", "Teun Koopmeiners", "Khephren Thuram", "Francisco Conceicao", "Gleison Bremer", "Andrea Cambiaso", "Lois Openda", "Edon Zhegrova", "Scott McTominay", "Romelu Lukaku", "Matteo Politano", "Stanislav Lobotka", "Frank Anguissa", "Giovanni Di Lorenzo", "Alessandro Buongiorno", "Paulo Dybala", "Lorenzo Pellegrini", "Matias Soule", "Evan Ferguson", "Artem Dovbyk", "Ademola Lookman", "Charles De Ketelaere", "Mateo Retegui", "Gianluca Scamacca", "Nikola Krstovic", "Mattia Zaccagni", "Moise Kean", "Albert Gudmundsson", "Riccardo Orsolini", "Santiago Castro", "Davide Frattesi", "Giacomo Raspadori", "Manuel Neuer", "Dayot Upamecano", "Serge Gnabry", "Leon Goretzka", "Aleksandar Pavlovic", "Tom Bischof", "Konrad Laimer", "Jonathan Tah", "Julian Brandt", "Gregor Kobel", "Nico Schlotterbeck", "Maximilian Beier", "Felix Nmecha", "Patrik Schick", "Malik Tillman", "Alejandro Grimaldo", "Exequiel Palacios", "Ibrahim Maza", "Christoph Baumgartner", "David Raum", "Deniz Undav", "Chris Fuhrich", "Can Uzun", "Jonathan Burkardt", "Ritsu Doan", "Maximilian Mittelstadt", "Florian Neuhaus", "Nuno Mendes", "Marquinhos", "Willian Pacho", "Lucas Chevalier", "Lee Kang-in", "Goncalo Ramos", "Mason Greenwood", "Pierre-Emerick Aubameyang", "Amine Gouiri", "Georges Mikautadze", "Ernest Nuamah", "Corentin Tolisso", "Hakon Arnar Haraldsson", "Olivier Giroud", "Osame Sahraoui", "Takumi Minamino", "Maghnes Akliouche", "Eliesse Ben Seghir", "Lamine Camara", "Paul Pogba", "Ansu Fati", "Vangelis Pavlidis", "Orkun Kokcu", "Francisco Trincao", "Morten Hjulmand", "Pedro Goncalves", "Rodrigo Mora", "Diogo Costa", "Manu Kone", "Randal Kolo Muani", "Kingsley Coman", "Theo Hernandez", "Sadio Mane", "Riyad Mahrez", "N'Golo Kante", "Aleksandar Mitrovic", "Ivan Toney", "Joao Cancelo", "Jhon Duran", "Sergio Busquets", "Jordi Alba", "Rodrigo De Paul", "Thomas Muller", "Hirving Lozano", "Denis Bouanga", "Cucho Hernandez", "Diego Luna", "Cavan Sullivan", "Benjamin Cremaschi", "Obed Vargas", "Riqui Puig", "Marco Reus", "Hany Mukhtar", "Emil Forsberg", "James Rodriguez", "Casemiro", "Ederson", "Vitor Roque", "Igor Thiago", "Tyler Adams", "Antonee Robinson", "Sergino Dest", "Yunus Musah", "Tim Weah", "Ricardo Pepi", "Brenden Aaronson", "Haji Wright", "Josh Sargent", "Matt Turner", "Edson Alvarez", "Raul Jimenez", "Guillermo Ochoa", "Johan Vasquez", "Gilberto Mora", "Tajon Buchanan", "Cyle Larin", "Ismael Kone", "Stephen Eustaquio", "Moise Bombito", "Wataru Endo", "Daichi Kamada", "Ayase Ueda", "Kyogo Furuhashi", "Kim Min-jae", "Hwang Hee-chan", "Yassine Bounou", "Sofyan Amrabat", "Noussair Mazraoui", "Bilal El Khannouss", "Abde Ezzalzouli", "Samuel Chukwueze", "Victor Boniface", "Calvin Bassey", "Pape Matar Sarr", "Kalidou Koulibaly", "Edouard Mendy", "Simon Adingra", "Sebastien Haller", "Franck Kessie", "Ousmane Diomande", "Thomas Partey", "Jhon Arias", "Richard Rios", "Daniel Munoz", "Manuel Ugarte", "Rodrigo Bentancur", "Facundo Pellistri", "Piero Hincapie", "Pervis Estupinan", "Christian Eriksen", "Pierre-Emile Hojbjerg", "Mikkel Damsgaard", "Mateo Kovacic", "Ivan Perisic", "Andrej Kramaric", "Ferdi Kadioglu", "Piotr Zielinski", "Billy Gilmour", "Gareth Bale", "Marcel Sabitzer", "Granit Xhaka", "Manuel Akanji", "Mykhailo Mudryk", "Memphis Depay", "Donyell Malen", "Brian Brobbey", "Lothar Matthaus", "Gerd Muller", "Michel Platini", "Marco van Basten", "Ruud Gullit", "Dennis Bergkamp", "Patrick Vieira", "Rio Ferdinand", "John Terry", "Ryan Giggs", "Paul Scholes", "Roy Keane", "Alan Shearer", "Michael Owen", "Rivaldo", "Roberto Carlos", "Cafu", "Romario", "Garrincha", "Eusebio", "Alfredo Di Stefano", "Ferenc Puskas", "Bobby Charlton", "Bobby Moore", "Gary Lineker", "Carles Puyol", "Sergio Ramos", "Xabi Alonso", "Gerard Pique", "David Villa", "Fabio Cannavaro", "Alessandro Nesta", "Gennaro Gattuso", "Christian Vieri", "Filippo Inzaghi", "Andriy Shevchenko", "Pavel Nedved", "Luis Figo", "Rui Costa", "Hristo Stoichkov", "Gheorghe Hagi", "Gabriel Batistuta", "Juan Roman Riquelme", "Carlos Tevez", "Javier Zanetti", "Hernan Crespo", "Angel Di Maria", "Edinson Cavani", "Diego Forlan", "Radamel Falcao", "Carlos Valderrama", "Hugo Sanchez", "Landon Donovan", "Clint Dempsey", "Tim Howard", "Arjen Robben", "Robin van Persie", "Wesley Sneijder", "Franck Ribery", "Bastian Schweinsteiger", "Miroslav Klose", "Philipp Lahm", "Oliver Kahn", "Peter Schmeichel", "Petr Cech", "Samuel Eto", "George Weah", "Jay-Jay Okocha", "Yaya Toure", "Michael Essien", "Kanu", "Lauren James", "Alessia Russo", "Lucy Bronze", "Mary Earps", "Chloe Kelly", "Leah Williamson", "Ada Hegerberg", "Caroline Graham Hansen", "Salma Paralluelo", "Mariona Caldentey", "Lindsey Horan", "Rose Lavelle", "Mallory Swanson", "Naomi Girma", "Lena Oberdorf", "Giulia Gwinn", "Wendie Renard", "Kadidiatou Diani", "Christine Sinclair", "Barbra Banda", "Temwa Chawinga", "Olivia Moultrie", "Jaedyn Shaw", "Lily Yohannes", "Catarina Macario", "Ella Toone", "Khadija Shaw", "Vivianne Miedema", "Guro Reiten", "Pernille Harder"];
+  const state = {
+    demo:false, repo:null, token:null, branch:"main",
+    data:null, base:null, loading:false, watch:null, watchSha:null, savedWatch:null,
+    type:"auction", quick:null, sport:"all", list:[], shown:0, editing:null, polling:false,
+  };
+
+  // ---------- GitHub API ----------
+  async function gh(path, opts = {}) {
+    const res = await fetch(`https://api.github.com/repos/${state.repo}${path}`, {
+      cache: "no-store", ...opts,
+      headers: {
+        "Authorization": `Bearer ${state.token}`,
+        "Accept": opts.accept || "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(opts.body ? {"Content-Type":"application/json"} : {}),
+      },
+    });
+    if (!res.ok) {
+      let msg = res.statusText;
+      try { msg = (await res.json()).message || msg; } catch {}
+      const err = new Error(`${res.status}: ${msg}`); err.status = res.status; throw err;
+    }
+    if (res.status === 204) return null;
+    return opts.accept === "application/vnd.github.raw+json" ? res.text() : res.json();
+  }
+  const b64decode = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g,"")), c => c.charCodeAt(0)));
+  const b64encode = str => { let bin = ""; new TextEncoder().encode(str).forEach(b => bin += String.fromCharCode(b)); return btoa(bin); };
+
+  // ---------- notices ----------
+  function status(kind, html) {
+    const el = $("status");
+    if (!kind) { el.className = "notice hidden"; return; }
+    el.className = `notice ${kind}`; el.innerHTML = html;
+  }
+  let toastTimer;
+  function toast(text) {
+    const el = $("toast"); el.textContent = text; el.classList.add("on");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("on"), 2600);
+  }
+
+  // ---------- formatting ----------
+  function timeLeft(ms) {
+    if (ms == null) return "?";
+    const s = Math.max(0, (ms - Date.now()) / 1000);
+    const d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60);
+    return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+  }
+  function ago(ms) {
+    const h = (Date.now() - ms) / HOUR;
+    if (h < 1) return `${Math.max(1, Math.round(h*60))}m ago`;
+    if (h < 24) return `${Math.round(h)}h ago`;
+    return `${Math.round(h/24)}d ago`;
+  }
+  const fmtDate = ms => new Date(ms).toLocaleString(undefined, {weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"});
+  const usd = v => v == null ? "-" : "$" + Number(v).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+
+  // ---------- connect + load ----------
+  async function connect(repo, token) {
+    state.repo = repo.trim().replace(/^https:\/\/github\.com\//,"").replace(/\/$/,"");
+    state.token = token.trim();
+    const info = await gh("");
+    state.branch = info.default_branch || "main";
+    store.set("acw_repo", state.repo); store.set("acw_token", state.token);
+    showApp();
+    state.loading = true; render();
+    await Promise.all([loadData(), loadWatchlist()]);
+    checkRunning(); renderRunsLeft(); checkForUpdate();
+  }
+
+  function showApp() {
+    $("connect").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    requestAnimationFrame(() => document.querySelectorAll(".tabs,.seg").forEach(glide));
+    $("runBtn").disabled = state.demo;
+    $("disconnectBtn").textContent = state.demo ? "Exit preview" : "Disconnect";
+  }
+
+  async function fetchData() {
+    try { return JSON.parse(await gh(`/contents/data/auctions.json?ref=data`, {accept:"application/vnd.github.raw+json"})); }
+    catch (e) {
+      if (e.status !== 404) throw e;
+      return JSON.parse(await gh(`/contents/data/auctions.json?ref=${state.branch}`, {accept:"application/vnd.github.raw+json"}));
+    }
+  }
+
+  function setData(data) {
+    state.data = data;
+    const prep = (it, player, sport, kind) => ({...it, kind, player, sport,
+      _end: it.end ? Date.parse(it.end) : null, _listed: it.listed ? Date.parse(it.listed) : null, _t: fold(it.title)});
+    const auction = [], bin = [], cases = new Map();
+    for (const p of data?.players || []) {
+      const sport = sportOf(p);
+      for (const it of p.items || []) { const x = prep(it, p.name, sport, "auction"); auction.push(x); if (it.case_hit) cases.set(x.id, x); }
+      for (const it of p.buy_now || []) { const x = prep(it, p.name, sport, "bin"); bin.push(x); if (it.case_hit) cases.set(x.id, x); }
+    }
+    const ch = data?.case_hits;
+    for (const it of [...(ch?.items || []), ...(ch?.buy_now || [])]) {
+      if (!cases.has(it.id)) cases.set(it.id, prep(it, "", sportOf(it), it.kind === "buy_now" ? "bin" : "auction"));
+    }
+    // 💎 numbered: your soccer players' cards + the any-player search
+    const maxSerial = Number(state.watch?.rare?.max_serial ?? 250);
+    const rare = new Map();
+    for (const it of [...(data?.rare?.items || []), ...(data?.rare?.buy_now || [])])
+      rare.set(it.id, prep(it, "", sportOf(it), it.kind === "buy_now" ? "bin" : "auction"));
+    for (const x of [...auction, ...bin]) {
+      x.serial = x.serial ?? serialOf(x.title);
+      if (x.sport === "soccer" && x.serial && x.serial <= maxSerial) rare.set(x.id, x);
+    }
+    for (const x of rare.values()) { x.serial = x.serial ?? serialOf(x.title); x._feed = !x.player; }
+    const lots = [...(data?.lots?.items || []), ...(data?.lots?.buy_now || [])]
+      .map(it => ({...prep(it, "", sportOf(it), it.kind === "buy_now" ? "bin" : "auction"), _feed: true}));
+    state.base = {auction, bin, case: [...cases.values()], rare: [...rare.values()].filter(x => x.serial && x.serial <= maxSerial), lots};
+  }
+
+  async function loadData(quiet) {
+    try {
+      const data = await fetchData();
+      const changed = !state.data || state.data.generated_at !== data.generated_at;
+      state.loading = false;
+      if (changed) { setData(data); render(); if (quiet) toast("New results loaded"); }
+      else renderUpdated();
+    } catch (e) {
+      state.loading = false;
+      if (quiet) return;
+      if (e.status === 404) {
+        setData(null);
+        status("info", "No results yet. Click <b>Search eBay now</b> to run the first search (takes 1 to 3 minutes).");
+      } else status("err", `Couldn't load listings: ${esc(e.message)}`);
+      render();
+    }
+  }
+
+  async function loadWatchlist() {
+    try {
+      const file = await gh(`/contents/watchlist.json?ref=${state.branch}`);
+      state.watchSha = file.sha;
+      setWatch(JSON.parse(b64decode(file.content)));
+    } catch (e) { status("err", `Couldn't load watchlist.json: ${esc(e.message)}`); }
+  }
+
+  function setWatch(w) {
+    w.settings = w.settings || {};
+    w.alerts = w.alerts || {};
+    w.players = (w.players || []).map(p => typeof p === "string" ? {name:p} : p);
+    w.case_hits = w.case_hits || {search_all:{soccer:true}, list:[]};
+    w.case_hits.search_all = w.case_hits.search_all || {};
+    w.case_hits.list = w.case_hits.list || [];
+    w.rare = {enabled:true, sport:"soccer", max_serial:250, alert_max_serial:50, hours:24, ...(w.rare || {})};
+    w.sweep = {enabled:true, lots:false, ...(w.sweep || {})};
+    if (!Array.isArray(w.sweep.players)) w.sweep.players = [...SWEEP_DEFAULT];
+    w.lots = {enabled:true, sport:"soccer", hours:168, mode:"all", keywords:["numbered","serial","#'d","case hit","ssp","short print","rare","1/1","auto","autograph","patch","superfractor","graded","psa 10"], ...(w.lots || {})};
+    state.watch = w;
+    state.savedWatch = JSON.stringify(w);
+    if (state.data) setData(state.data);
+    renderPlayers(); renderSettings(); renderCases(); renderFeeds(); updateSaveBar(); render();
+  }
+
+  // ---------- run workflow ----------
+  // searches only run when you ask; how many fit in eBay's free daily limit is in settings.searches_per_day
+  const perDay = () => Number(state.watch?.settings?.searches_per_day) || 4;
+  async function manualRunsToday() {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const r = await gh(`/actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&per_page=30&created=>=${start.toISOString().slice(0, 10)}`);
+    return (r.workflow_runs || []).filter(x => Date.parse(x.created_at) >= start.getTime()).length;
+  }
+  async function renderRunsLeft() {
+    if (state.demo) { $("runsLeft").textContent = perDay(); return; }
+    try {
+      const left = Math.max(0, perDay() - await manualRunsToday());
+      $("runsLeft").textContent = left;
+      $("runBtn").title = `${left} of ${perDay()} free searches left today`;
+    } catch {}
+  }
+
+  async function checkForUpdate() {
+    try {
+      const latest = await gh(`/contents/dashboard.html?ref=${state.branch}`, {accept:"application/vnd.github.raw+json"});
+      const v = (latest.match(/const DASH_VERSION = "([^"]+)"/) || [])[1];
+      if (v && v > DASH_VERSION && !state.polling)
+        status("warn", location.protocol.startsWith("http")
+          ? `A newer version is ready. <a href="./">Tap to update</a>.`      // the web version loads the newest copy itself
+          : `A newer dashboard is available. <a href="https://github.com/${esc(state.repo)}/blob/${esc(state.branch)}/dashboard.html" target="_blank" rel="noopener">Download it</a>, save it over this file and reopen it.`);
+    } catch {}
+  }
+
+  async function runNow() {
+    if (state.demo) return;
+    try {
+      if (await manualRunsToday() >= perDay() &&
+          !confirm(`You've used today's ${perDay()} free searches. Another one may hit eBay's daily limit, and the program will skip searches once it's reached. Search anyway?`)) return;
+    } catch {}
+    $("runBtn").disabled = true;
+    try {
+      await gh(`/actions/workflows/${WORKFLOW}/dispatches`, {method:"POST", body: JSON.stringify({ref: state.branch, inputs:{send_email:false}})});
+      status("info", `<span class="spin"></span> Searching eBay for every player, case hit, numbered card and lot. This takes 2 to 4 minutes and the page updates when it's done.`);
+      renderRunsLeft();
+      setTimeout(() => pollRun(Date.now() - 60e3), 5000);
+    } catch (e) {
+      $("runBtn").disabled = false;
+      status("err", e.status === 404
+        ? `Couldn't start the search: the workflow isn't on the <b>${esc(state.branch)}</b> branch, or your token lacks <b>Actions: Read and write</b>.`
+        : `Couldn't start the search: ${esc(e.message)}`);
+    }
+  }
+  async function latestRun() {
+    const r = await gh(`/actions/workflows/${WORKFLOW}/runs?per_page=1`);
+    return r.workflow_runs && r.workflow_runs[0];
+  }
+  async function checkRunning() {
+    try {
+      const run = await latestRun();
+      if (run && run.status !== "completed") {
+        $("runBtn").disabled = true;
+        status("info", `<span class="spin"></span> A check is running right now. The page updates when it's done.`);
+        pollRun(0);
+      }
+    } catch {}
+  }
+  async function pollRun(since) {
+    if (state.polling) return;
+    state.polling = true;
+    try {
+      for (let i = 0; i < 90; i++) {
+        const run = await latestRun().catch(() => null);
+        if (run && new Date(run.created_at).getTime() >= since && run.status === "completed") {
+          if (run.conclusion === "success") {
+            await new Promise(r => setTimeout(r, 3000));
+            await loadData();
+            status(null); toast("Fresh results loaded");
+          } else {
+            status("err", `The search failed. <a href="${esc(run.html_url)}" target="_blank" rel="noopener">See what went wrong on GitHub</a>.`);
+          }
+          return;
+        }
+        await new Promise(r => setTimeout(r, 10000));
+      }
+      status("warn", "The search is taking longer than usual. Refresh the page in a few minutes.");
+    } finally {
+      state.polling = false;
+      $("runBtn").disabled = state.demo;
+    }
+  }
+
+  // ---------- listings ----------
+  const SORTS = {
+    ending:    ["Ending soonest",     (a,b) => (a._end ?? Infinity) - (b._end ?? Infinity)],
+    listed:    ["Newly listed",       (a,b) => (b._listed ?? 0) - (a._listed ?? 0)],
+    priceLow:  ["Price: low to high", (a,b) => (a.bid ?? 0) - (b.bid ?? 0)],
+    priceHigh: ["Price: high to low", (a,b) => (b.bid ?? 0) - (a.bid ?? 0)],
+    bids:      ["Most bids",          (a,b) => (b.bids || 0) - (a.bids || 0)],
+    serial:    ["Lowest print run",   (a,b) => (a.serial ?? 999) - (b.serial ?? 999) || (b._listed ?? 0) - (a._listed ?? 0)],
+  };
+
+  function live(arr) {
+    const now = Date.now();
+    return arr.filter(i => !i._end || i._end > now).map(i => {
+      i._new = i._listed ? now - i._listed <= DAY : !!i.listed_24h;
+      i._soon = i._end ? i._end - now <= DAY : false;
+      return i;
+    });
+  }
+
+  function renderSortOptions() {
+    const keys = state.type === "bin" ? ["listed","priceLow","priceHigh"]
+               : state.type === "case" ? ["listed","ending","priceLow","priceHigh"]
+               : state.type === "rare" ? ["serial","listed","ending","priceLow","priceHigh"]
+               : state.type === "lots" ? ["listed","ending","priceLow","priceHigh"]
+               : ["ending","listed","priceLow","priceHigh","bids"];
+    const cur = state.sortFor === state.type ? $("sort").value : keys[0];
+    state.sortFor = state.type;
+    $("sort").innerHTML = keys.map(k => `<option value="${k}">${SORTS[k][0]}</option>`).join("");
+    $("sort").value = keys.includes(cur) ? cur : keys[0];
+  }
+
+  function renderWhoSelect(all) {
+    if (state.type === "rare" || state.type === "lots") {
+      const cur = $("who").value;
+      let opts;
+      if (state.type === "rare") {
+        const max = Number(state.watch?.rare?.max_serial ?? 250);
+        opts = [[`le:${max}`, `All numbered to /${max}`], ...[1,5,10,25,50,99,150,199].filter(n => n < max).map(n => [`le:${n}`, n === 1 ? "1/1 only" : `/${n} or lower`])]
+          .map(([v,l]) => [v, `${l} (${all.filter(i => i.serial <= +v.slice(3)).length})`]);
+      } else {
+        const counts = {};
+        all.forEach(i => (i.deal || []).forEach(k => counts[k] = (counts[k] || 0) + 1));
+        opts = [["__all", `All lots (${all.length})`], ...Object.entries(counts).sort((a,b) => b[1] - a[1]).map(([k,n]) => [`kw:${k}`, `${k} (${n})`])];
+      }
+      $("who").innerHTML = opts.map(([v,l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+      $("who").value = opts.some(o => o[0] === cur) ? cur : opts[0][0];
+      return;
+    }
+    const isCase = state.type === "case";
+    const key = i => isCase ? i.case_hit : i.player;
+    const counts = {};
+    all.forEach(i => { const k = key(i); if (k) counts[k] = (counts[k] || 0) + 1; });
+    let names = isCase ? Object.keys(counts).sort() :
+      (state.watch ? state.watch.players.filter(p => state.sport === "all" || sportOf(p) === state.sport).map(p => p.name)
+                   : [...new Set(all.map(i => i.player))]);
+    const cur = $("who").value || "__all";
+    $("who").innerHTML = `<option value="__all">${isCase ? "All case hits" : "All players"} (${all.length})</option>` +
+      names.map(n => `<option value="${esc(n)}">${esc(n)} (${counts[n] || 0})</option>`).join("");
+    $("who").value = names.includes(cur) ? cur : "__all";
+  }
+
+  function renderSportPills() {
+    const present = new Set();
+    (state.watch?.players || []).forEach(p => present.add(sportOf(p)));
+    (state.base?.case || []).forEach(i => present.add(i.sport));
+    const list = Object.keys(SPORTS).filter(s => present.has(s));
+    if (!list.includes(state.sport)) state.sport = "all";
+    $("sportPills").innerHTML = list.length < 2 ? "" :
+      [["all","All sports"], ...list.map(s => [s, SPORTS[s]])]
+        .map(([k,l]) => `<button class="pill ${state.sport === k ? "on" : ""}" data-sport="${k}">${l}</button>`).join("");
+    $("sportSep").classList.toggle("hidden", list.length < 2);
+  }
+
+  // "Panini Select Stained Glass" -> "Stained Glass" (the set shows on hover)
+  function insertName(label) {
+    const e = (state.watch?.case_hits?.list || []).find(x => [x.set, x.insert].filter(Boolean).join(" ") === label);
+    return e ? e.insert : label;
+  }
+  const lotWindow = () => { const h = Number(state.watch?.lots?.hours ?? 168); return h % 24 ? `${h}h` : `${h / 24} day${h === 24 ? "" : "s"}`; };
+  const shipText = i => i.shipping != null ? (i.shipping ? `+${usd(i.shipping)} ship` : "free shipping") : "";
+
+  function card(i, k = 0) {
+    const bin = i.kind === "bin";
+    const serial = i.serial ?? serialOf(i.title);
+    const numbered = serial && (serial <= 50 || (state.type === "rare" && serial <= Number(state.watch?.rare?.max_serial ?? 250)));
+    const badges = [
+      numbered && !(state.type === "rare" && !i.case_hit) ? `<span class="tag serial">${serial === 1 ? "1/1" : "/" + serial}</span>` : "",
+      bin && i.best_offer ? `<span class="tag offer">OR OFFER</span>` : "",
+      bin ? `<span class="tag bin">BUY IT NOW</span>` : "",
+      !bin && i._new && state.type !== "rare" && state.type !== "lots" ? `<span class="tag new">NEW</span>` : "",
+    ].join("");
+    const ribbon = i.case_hit ? `<div class="ribbon" title="${esc(i.case_hit)}">🔥 Case hit · ${esc(insertName(i.case_hit))}</div>`
+      : state.type === "lots" ? `<div class="ribbon lot" title="${esc((i.deal || []).join(", "))}">📦 Lot${i.deal?.length ? " · " + esc(i.deal.slice(0, 3).join(" · ")) : ""}</div>`
+      : numbered ? `<div class="ribbon rare ${serial === 1 ? "one" : ""}">💎 ${serial === 1 ? "One of one" : `Numbered /${serial}`}</div>` : "";
+    const right = bin
+      ? `<span class="left" data-listed="${i._listed ?? ""}">${i._listed ? ago(i._listed) : ""}</span>`
+      : `<span class="left ${i._soon ? "soon" : ""}" data-end="${i._end ?? ""}">${timeLeft(i._end)} left</span>`;
+    const sub = bin ? [shipText(i), i.condition].filter(Boolean).join(" · ")
+                    : [`${i.bids || 0} bid${i.bids === 1 ? "" : "s"}${i._feed ? " when found" : ""}`, shipText(i)].filter(Boolean).join(" · ");
+    const foot = bin ? (i.seller ? `${esc(i.seller)}${i.feedback ? ` (${esc(i.feedback)}%)` : ""}` : "")
+                     : `Ends ${i._end ? fmtDate(i._end) : "?"}${i.buy_it_now ? ` · BIN ${usd(i.buy_it_now)}` : ""}`;
+    const whoLine = i.player ? esc(i.player) : `<span class="sp">${state.type === "lots" || i.deal ? "Soccer lot" : "Any player"}</span>`;
+    const found = "";
+    return `<article class="card ${i.case_hit ? "case" : numbered ? "rare" : ""}" style="--d:${Math.min(k, 14) * 32}ms">
+      <a class="thumb ${i.image ? "" : "loaded"}" href="${esc(i.url)}" target="_blank" rel="noopener" aria-label="Open on eBay: ${esc(i.title)}">
+        ${i.image ? `<img src="${esc(i.image)}" alt="" loading="lazy" decoding="async">` : `<span class="ph">No photo</span>`}
+        <div class="badges">${badges}</div>${ribbon}
+      </a>
+      <div class="body">
+        <div class="who">${whoLine}</div>
+        <a class="title" href="${esc(i.url)}" target="_blank" rel="noopener" title="${esc(i.title)}">${esc(i.title)}</a>
+        <div class="row" style="margin-top:auto"><span class="price">${usd(i.bid)}</span>${right}</div>
+        <div class="meta">${esc(sub)}${found}</div>
+        <div class="meta">${foot}</div>
+      </div>
+    </article>`;
+  }
+
+  function renderUpdated() {
+    if (!state.data) { $("updated").textContent = ""; return; }
+    const when = Date.parse(state.data.generated_at);
+    const stale = Date.now() - when > 4 * HOUR;
+    $("updated").innerHTML = `<span class="dot ${stale ? "stale" : ""}"></span>Checked ${ago(when)}`;
+    $("updated").title = `Last checked ${fmtDate(when)}`;
+  }
+
+  function render() {
+    const base = state.base || {auction:[], bin:[], case:[]};
+    const bySport = arr => state.sport === "all" ? arr : arr.filter(i => i.sport === state.sport);
+    const auctions = bySport(live(base.auction)), bins = bySport(live(base.bin)), cases = bySport(live(base.case));
+    const rares = bySport(live(base.rare || [])), lotsAll = bySport(live(base.lots || []));
+    $("nAuction").textContent = auctions.length;
+    $("nBin").textContent = bins.length;
+    $("nCase").textContent = cases.length;
+    $("nRare").textContent = rares.length;
+    $("nLots").textContent = lotsAll.length;
+    $("rareMax").textContent = state.watch?.rare?.max_serial ?? 250;
+    document.querySelectorAll("#typeSeg button").forEach(b => {
+      b.classList.toggle("on", b.dataset.type === state.type);
+      b.setAttribute("aria-selected", b.dataset.type === state.type);
+    });
+    glide($("typeSeg"));
+    renderSportPills();
+    renderUpdated();
+    renderSortOptions();
+
+    const all = {auction: auctions, bin: bins, case: cases, rare: rares, lots: lotsAll}[state.type];
+    const pills = {new: state.type === "auction", ending: state.type !== "bin", nobids: state.type === "auction",
+                   mine: state.type === "case" || state.type === "rare", deals: state.type === "lots"};
+    if (state.quick && !pills[state.quick]) state.quick = null;
+    document.querySelectorAll("[data-quick]").forEach(b => {
+      b.classList.toggle("hidden", !pills[b.dataset.quick]);
+      b.classList.toggle("on", b.dataset.quick === state.quick);
+    });
+    $("nNew").textContent = all.filter(i => i._new).length;
+    $("nEnding").textContent = all.filter(i => i._soon).length;
+    $("nNoBids").textContent = all.filter(i => !i.bids).length;
+    $("nDeals").textContent = all.filter(i => i.deal?.length).length;
+    renderWhoSelect(all);
+
+    const q = fold($("q").value).split(/\s+/).filter(Boolean);
+    const max = parseFloat($("maxPrice").value);
+    const who = $("who").value;
+    const key = state.type === "case" ? "case_hit" : "player";
+    const whoOk = i => who === "__all" || !who ? true
+      : who.startsWith("le:") ? i.serial <= +who.slice(3)
+      : who.startsWith("kw:") ? (i.deal || []).includes(who.slice(3))
+      : i[key] === who;
+    state.list = all.filter(i =>
+      whoOk(i) &&
+      (state.quick !== "new" || i._new) &&
+      (state.quick !== "ending" || i._soon) &&
+      (state.quick !== "nobids" || !i.bids) &&
+      (state.quick !== "mine" || i.player) &&
+      (state.quick !== "deals" || i.deal?.length) &&
+      (isNaN(max) || (i.bid ?? 0) <= max) &&
+      q.every(w => i._t.includes(w)));
+    state.list.sort(SORTS[$("sort").value][1]);
+
+    const n = state.list.length;
+    const label = {bin: `Buy It Now listing${n === 1 ? "" : "s"}`, case: `case hit${n === 1 ? "" : "s"}`,
+                   rare: `numbered soccer card${n === 1 ? "" : "s"} (every live auction + Buy It Nows from the last ${state.watch?.rare?.hours ?? 24}h)`,
+                   lots: `soccer lot${n === 1 ? "" : "s"} (every live auction + Buy It Nows from the last ${lotWindow()})`,
+                   auction: `auction${n === 1 ? "" : "s"}`}[state.type];
+    const errs = (state.data?.players || []).filter(p => p.error).map(p => p.name);
+    if (state.data?.case_hits?.error) errs.push("some case hits");
+    if (state.type === "rare" && state.data?.rare?.error) errs.push("numbered cards");
+    if (state.type === "lots" && state.data?.lots?.error) errs.push("lots");
+    const split = (state.type === "rare" || state.type === "case") && n
+      ? (() => { const any = state.list.filter(i => !i.player).length;
+                 return ` · <b>${any.toLocaleString()}</b> from any player · <b>${(n - any).toLocaleString()}</b> from your players`; })() : "";
+    $("countLine").innerHTML = `${n.toLocaleString()} ${label}${split}` + (errs.length ? ` · <span style="color:var(--berry)">search failed for ${esc(errs.join(", "))}</span>` : "");
+
+    const grid = $("grid");
+    if (state.loading) { grid.innerHTML = `<div class="skel"></div>`.repeat(8); state.shown = 0; return; }
+    if (!n) {
+      const off = (state.type === "rare" && state.watch?.rare?.enabled === false) || (state.type === "lots" && state.watch?.lots?.enabled === false);
+      grid.innerHTML = `<div class="empty"><b>${state.type === "case" ? "🎁" : state.type === "rare" ? "💎" : state.type === "lots" ? "📦" : "❄"}</b>${
+        off ? "This search is switched off under Players &amp; settings." :
+        state.data ? "Nothing matches these filters." : "No results yet."}</div>`;
+      state.shown = 0; return;
+    }
+    state.shown = Math.min(PAGE, n);
+    grid.innerHTML = state.list.slice(0, state.shown).map((i, k) => card(i, k)).join("");
+  }
+
+  // the sliding block under the active tab
+  function glide(group) {
+    const g = group.querySelector(".glider"), on = group.querySelector(".on");
+    if (!g || !on || !on.offsetWidth) return;
+    g.style.width = on.offsetWidth + "px";
+    g.style.transform = `translateX(${on.offsetLeft}px)`;
+    if (g.classList.contains("still")) requestAnimationFrame(() => requestAnimationFrame(() => g.classList.remove("still")));
+    if (group.scrollWidth > group.clientWidth) {
+      const left = on.offsetLeft - group.clientWidth / 2 + on.offsetWidth / 2;
+      group.scrollTo({left, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+    }
+  }
+  let glideTimer;
+  addEventListener("resize", () => { clearTimeout(glideTimer); glideTimer = setTimeout(() => document.querySelectorAll(".tabs,.seg").forEach(glide), 100); });
+
+  function showMore() {
+    if (state.shown >= state.list.length) return;
+    const next = state.list.slice(state.shown, state.shown + PAGE);
+    state.shown += next.length;
+    $("grid").insertAdjacentHTML("beforeend", next.map(i => card(i, 0)).join(""));
+  }
+  new IntersectionObserver(es => { if (es[0].isIntersecting) showMore(); }, {rootMargin:"800px"}).observe($("more"));
+  $("grid").addEventListener("load", e => { if (e.target.tagName === "IMG") e.target.parentElement.classList.add("loaded"); }, true);
+  $("grid").addEventListener("error", e => {
+    if (e.target.tagName !== "IMG") return;
+    const thumb = e.target.parentElement;
+    e.target.replaceWith(Object.assign(document.createElement("span"), {className:"ph", textContent:"No photo"}));
+    thumb.classList.add("loaded");
+  }, true);
+
+  setInterval(() => {
+    if ($("app").classList.contains("hidden")) return;
+    document.querySelectorAll("[data-end]").forEach(el => { const v = Number(el.dataset.end); if (v) el.textContent = timeLeft(v) + " left"; });
+    document.querySelectorAll("[data-listed]").forEach(el => { const v = Number(el.dataset.listed); if (v) el.textContent = ago(v); });
+    renderUpdated();
+  }, 30e3);
+
+  function autoRefresh() {
+    if (state.demo || !state.token || state.polling || document.hidden || $("app").classList.contains("hidden")) return;
+    loadData(true);
+  }
+  setInterval(autoRefresh, 5 * 60e3);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && state.data && Date.now() - Date.parse(state.data.generated_at) > 10 * 60e3) autoRefresh();
+  });
+
+  // ---------- players ----------
+  const sportOptions = () => Object.entries(SPORTS).map(([k,l]) => `<option value="${k}">${l}</option>`).join("");
+
+  function renderPlayers() {
+    if (!state.watch) return;
+    const counts = {};
+    (state.data?.players || []).forEach(p => counts[p.name] = p);
+    const groups = {};
+    state.watch.players.forEach((p, idx) => (groups[sportOf(p)] = groups[sportOf(p)] || []).push([p, idx]));
+    const order = Object.keys(SPORTS).filter(s => groups[s]);
+    $("playerRows").innerHTML = order.map(sp => `<div class="group">${SPORTS[sp]} · ${groups[sp].length}</div>` + groups[sp].map(([p, idx]) => {
+      const meta = [];
+      if (p.paused) meta.push("Paused");
+      if (p.aliases?.length) meta.push("also " + p.aliases.join(", "));
+      if (p.extra_terms) meta.push(`+ "${p.extra_terms}"`);
+      if (p.min_price != null || p.max_price != null) meta.push(`${p.min_price != null ? usd(p.min_price) : "$0"} to ${p.max_price != null ? usd(p.max_price) : "any"}`);
+      if (p.exclude_words?.length) meta.push("skips " + p.exclude_words.join(", "));
+      const c = counts[p.name];
+      const count = !c ? "" : c.error ? `<span style="color:var(--berry)">failed</span>` : `<b>${c.count}</b> auctions · <b>${c.buy_now_count ?? 0}</b> BIN`;
+      return `<div class="prow ${p.paused ? "paused" : ""}">
+        <div class="pinfo"><div class="pname">${esc(p.name)}</div>${meta.length ? `<div class="pmeta">${esc(meta.join(" · "))}</div>` : ""}</div>
+        <div class="pcount">${count}</div>
+        <div class="pacts">
+          <button class="btn small ghost" data-act="edit" data-i="${idx}">Edit</button>
+          <button class="btn small ghost" data-act="pause" data-i="${idx}">${p.paused ? "Resume" : "Pause"}</button>
+          <button class="btn small ghost danger" data-act="del" data-i="${idx}">Remove</button>
+        </div></div>`;
+    }).join("")).join("") || `<div class="prow" style="color:var(--muted)">No players yet. Add one above.</div>`;
+  }
+
+  function renderFeeds() {
+    if (!state.watch) return;
+    const r = state.watch.rare, l = state.watch.lots;
+    $("rOn").checked = r.enabled !== false; $("rMax").value = String(r.max_serial ?? 250); $("rHours").value = String(r.hours ?? 24);
+    $("rAlert").value = String(r.alert_max_serial ?? 50);
+    $("lOn").checked = l.enabled !== false; $("lHours").value = String(l.hours ?? 168); $("lMode").value = l.mode || "all";
+    const sw = state.watch.sweep;
+    $("swOn").checked = sw.enabled !== false;
+    $("swCount").textContent = (sw.players || []).length;
+    const find = fold($("swFind").value.trim());
+    const matches = (sw.players || []).map((n, i) => [n, i]).filter(([n]) => !find || fold(n).includes(find));
+    $("swList").innerHTML = matches.slice(0, 200).map(([n, i]) => `<span class="chip">${esc(n)}<button data-sw-del="${i}" aria-label="Remove ${esc(n)}">×</button></span>`).join("")
+      + (matches.length > 200 ? `<span class="help" style="margin:4px">…and ${(matches.length - 200).toLocaleString()} more. Type to find one.</span>` : "")
+      + (!matches.length ? `<span class="help">No match.</span>` : "");
+    $("kwList").innerHTML = (l.keywords || []).map((k, i) => `<span class="chip">${esc(k)}<button data-kw-del="${i}" aria-label="Remove ${esc(k)}">×</button></span>`).join("")
+      || `<span class="help">No keywords: every lot would match nothing.</span>`;
+  }
+  function readFeeds() {
+    Object.assign(state.watch.rare, {enabled: $("rOn").checked, max_serial: Number($("rMax").value), hours: Number($("rHours").value),
+                                     alert_max_serial: Number($("rAlert").value)});
+    Object.assign(state.watch.lots, {enabled: $("lOn").checked, hours: Number($("lHours").value), mode: $("lMode").value});
+    updateSaveBar();
+    if (state.data) { setData(state.data); }
+  }
+  function addKeyword() {
+    const k = $("kwAdd").value.trim().toLowerCase();
+    if (!k) { $("kwAdd").focus(); return; }
+    const list = state.watch.lots.keywords = state.watch.lots.keywords || [];
+    if (list.some(x => fold(x) === fold(k))) { toast("Already on the list"); return; }
+    list.push(k); $("kwAdd").value = "";
+    renderFeeds(); updateSaveBar();
+  }
+
+  function renderSettings() {
+    const s = state.watch.settings, a = state.watch.alerts || {};
+    $("sCategory").value = s.category_id ?? "64482";
+    $("sEndingWithin").value = s.ending_within_hours ? String(s.ending_within_hours) : "";
+    $("sBinHours").value = String(s.buy_now_hours ?? 24);
+    $("sExclude").value = (s.exclude_words || []).join(", ");
+    $("aCase").checked = a.case_hits !== false;
+    $("aRare").checked = a.rare !== false;
+    $("aLots").checked = a.lots !== false;
+    $("aNew").checked = a.new_listings !== false;
+    $("aBin").checked = a.buy_now_listings !== false;
+    $("aEnding").checked = !!a.ending_soon;
+  }
+
+  function readSettings() {
+    const s = state.watch.settings;
+    s.category_id = $("sCategory").value || null;
+    s.ending_within_hours = num($("sEndingWithin").value);
+    s.buy_now_hours = Number($("sBinHours").value);
+    s.exclude_words = csv($("sExclude").value);
+    state.watch.alerts = {...state.watch.alerts, rare: $("aRare").checked, lots: $("aLots").checked, case_hits: $("aCase").checked, new_listings: $("aNew").checked,
+                          buy_now_listings: $("aBin").checked, ending_soon: $("aEnding").checked};
+    updateSaveBar();
+  }
+
+  // ---------- case hit settings ----------
+  function renderCases() {
+    if (!state.watch) return;
+    const ch = state.watch.case_hits;
+    const sports = Object.keys(SPORTS).filter(s => ch.list.some(e => e.sport === s));
+    $("caseSearch").innerHTML = sports.map(s => `<label class="sw"><span><b>Find every ${SPORTS[s].replace(/^\S+\s/,"").toLowerCase()} player's case hits</b><small>Not just your players. Shows in the 🔥 Case hits view.</small></span><input type="checkbox" data-search="${s}" ${ch.search_all[s] ? "checked" : ""}></label>`).join("");
+    $("caseList").innerHTML = sports.map(s => {
+      const sets = {};
+      ch.list.forEach((e, idx) => { if (e.sport === s) (sets[e.set || "Any set"] = sets[e.set || "Any set"] || []).push([e, idx]); });
+      return `<div class="group">${SPORTS[s]}</div>` + Object.entries(sets).map(([set, arr]) =>
+        `<div class="setname">${esc(set)}</div><div class="chips">${arr.map(([e, idx]) =>
+          `<span class="chip">${esc(e.insert)}<button data-case-del="${idx}" title="Remove">×</button></span>`).join("")}</div>`).join("");
+    }).join("") || `<p class="help">No case hits in the list yet.</p>`;
+  }
+
+  function addCase() {
+    const insert = $("caseInsert").value.trim();
+    if (!insert) { $("caseInsert").focus(); return; }
+    const e = {sport: $("caseSport").value, set: $("caseSet").value.trim(), insert};
+    const list = state.watch.case_hits.list;
+    if (list.some(x => x.sport === e.sport && fold(x.set) === fold(e.set) && fold(x.insert) === fold(e.insert))) { toast("Already on the list"); return; }
+    list.push(e);
+    $("caseInsert").value = "";
+    renderCases(); updateSaveBar();
+  }
+
+  // ---------- player edits ----------
+  function addPlayer() {
+    const name = $("addName").value.trim();
+    if (!name) { $("addName").focus(); return; }
+    if (state.watch.players.some(x => fold(x.name) === fold(name))) { toast(`${name} is already on your list`); return; }
+    state.watch.players.push({name, sport: $("addSport").value});
+    $("addName").value = "";
+    renderPlayers(); updateSaveBar();
+  }
+  function editPlayer(idx) {
+    const p = state.watch.players[idx];
+    state.editing = idx;
+    $("editTitle").textContent = `Edit ${p.name}`;
+    $("fName").value = p.name;
+    $("fSport").value = sportOf(p);
+    $("fAliases").value = (p.aliases || []).join(", ");
+    $("fExtra").value = p.extra_terms || "";
+    $("fExclude").value = (p.exclude_words || []).join(", ");
+    $("fMin").value = p.min_price ?? "";
+    $("fMax").value = p.max_price ?? "";
+    $("editDlg").showModal();
+  }
+  function saveEdit() {
+    const name = $("fName").value.trim();
+    if (!name) { $("fName").focus(); return; }
+    const p = state.watch.players[state.editing];
+    p.name = name;
+    p.sport = $("fSport").value;
+    const set = (k, v) => { if (v == null || v === "" || (Array.isArray(v) && !v.length)) delete p[k]; else p[k] = v; };
+    set("aliases", csv($("fAliases").value));
+    set("extra_terms", $("fExtra").value.trim());
+    set("exclude_words", csv($("fExclude").value));
+    set("min_price", num($("fMin").value));
+    set("max_price", num($("fMax").value));
+    $("editDlg").close();
+    renderPlayers(); updateSaveBar();
+  }
+
+  function updateSaveBar() {
+    const dirty = state.watch && JSON.stringify(state.watch) !== state.savedWatch;
+    $("saveBar").classList.toggle("hidden", !dirty);
+  }
+  const isDirty = () => !$("saveBar").classList.contains("hidden");
+
+  async function saveWatchlist() {
+    if (state.demo) { state.savedWatch = JSON.stringify(state.watch); updateSaveBar(); toast("Preview mode: nothing was saved"); return; }
+    $("saveBtn").disabled = true;
+    try {
+      const body = JSON.stringify(state.watch, null, 2) + "\n";
+      const res = await gh(`/contents/watchlist.json`, {method:"PUT", body: JSON.stringify({
+        message: "Update watchlist from dashboard", content: b64encode(body), sha: state.watchSha, branch: state.branch})});
+      state.watchSha = res.content.sha;
+      state.savedWatch = JSON.stringify(state.watch);
+      updateSaveBar();
+      status("info", `Saved. The next check uses your changes. <button class="btn small primary" id="runAfterSave">Search eBay now</button>`);
+      $("runAfterSave").onclick = runNow;
+    } catch (e) {
+      status("err", e.status === 409
+        ? "The watchlist changed somewhere else meanwhile. Reload the page and make your change again."
+        : `Couldn't save: ${esc(e.message)}`);
+    } finally { $("saveBtn").disabled = false; }
+  }
+
+  // ---------- Christmas: lights + snow ----------
+  // a wire that sags between hooks, with bulbs hanging off it
+  function lights() {
+    const el = $("lights"), colors = ["r","g","y","b"];
+    const W = el.clientWidth || innerWidth, span = W < 600 ? 110 : 160, sag = 7, top = 2, gap = 27;
+    const y = x => top + sag * Math.sin(Math.PI * ((x % span) / span));
+    let d = `M0 ${top}`;
+    for (let x = 0; x < W; x += span) d += ` Q${x + span / 2} ${top + sag * 2} ${x + span} ${top}`;
+    let bulbs = "", k = 0;
+    for (let x = gap / 2; x < W; x += gap, k++)
+      bulbs += `<span class="bulb ${colors[k % 4]}" style="left:${x.toFixed(1)}px;top:${(y(x) + 1).toFixed(1)}px;animation-delay:${(-((k * 0.61) % 3.2)).toFixed(2)}s"></span>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} 18" preserveAspectRatio="none"><path d="${d}"/></svg>${bulbs}`;
+  }
+  lights();
+  let lightsTimer; addEventListener("resize", () => { clearTimeout(lightsTimer); lightsTimer = setTimeout(lights, 150); });
+
+  const snow = (() => {
+    const cv = $("snow"), ctx = cv.getContext("2d");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let flakes = [], on = !reduce && store.get("acw_snow") !== "off", raf = 0, w = 0, h = 0, last = 0;
+    const color = () => getComputedStyle(document.documentElement).getPropertyValue("--snow").trim() || "rgba(255,255,255,.6)";
+    let fill = color();
+    function size() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = innerWidth; h = innerHeight; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.round(Math.min(70, w * h / 22000));
+      while (flakes.length < count) flakes.push(make(true));
+      flakes.length = count;
+    }
+    function make(anywhere) {
+      return {x: Math.random() * w, y: anywhere ? Math.random() * h : -6, r: 0.8 + Math.random() * 2.2,
+              v: 12 + Math.random() * 22, drift: Math.random() * Math.PI * 2, sway: 8 + Math.random() * 14,
+              a: 0.35 + Math.random() * 0.65};
+    }
+    function frame(t) {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = fill; ctx.globalAlpha = 1;
+      for (const f of flakes) {
+        f.y += f.v * dt; f.drift += dt * 0.6;
+        const x = f.x + Math.sin(f.drift) * f.sway;
+        if (f.y > h + 6) Object.assign(f, make(false));
+        ctx.globalAlpha = f.a; ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    function start() { if (!raf && on && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+    function stop() { cancelAnimationFrame(raf); raf = 0; }
+    addEventListener("resize", size);
+    document.addEventListener("visibilitychange", () => document.hidden ? stop() : start());
+    matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { fill = color(); });
+    size(); start();
+    return {toggle() { on = !on; store.set("acw_snow", on ? "on" : "off"); if (on) start(); else { stop(); ctx.clearRect(0, 0, w, h); } return on; },
+            get on() { return on; }};
+  })();
+  $("snowBtn").onclick = () => { const on = snow.toggle(); $("snowBtn").style.opacity = on ? 1 : .45; $("snowBtn").setAttribute("aria-pressed", on); toast(on ? "Let it snow ❄" : "Snow off"); };
+  $("snowBtn").style.opacity = snow.on ? 1 : .45; $("snowBtn").setAttribute("aria-pressed", snow.on);
+
+  // ---------- demo ----------
+  function demoData() {
+    const players = [["Jeremy Jacquet","soccer"],["Karim Adeyemi","soccer"],["Victor Munoz","soccer"],["Fermin Lopez","soccer"],["Lennart Karl","soccer"],["Oscar Bobb","soccer"],["Antonio Nusa","soccer"],["Josh King","soccer"],["Lewis Koumas","soccer"],["Trey Nyoni","soccer"],["Ibrahim Mbaye","soccer"],["Hugo Ekitike","soccer"],["Victor Wembanyama","basketball"],["Stephon Castle","basketball"]];
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const pick = a => a[Math.floor(rnd() * a.length)];
+    const sets = {soccer:["Topps Chrome UCC","Panini Prizm Premier League","Topps Merlin","Topps Finest","Panini Select"], basketball:["Panini Prizm","Topps Chrome","Donruss Optic","Topps Finest"]};
+    const extras = ["Refractor","Gold /50","Auto","PSA 10","Rookie RC","Green Wave /99","Base","Purple /250","Orange /25"];
+    const caseHits = {soccer:[["Topps Finest","Aura"],["Panini Select","Stained Glass"],["Topps Chrome","Helix"],["Panini Prizm","Color Blast"]], basketball:[["Topps Chrome","Glass Canvas"],["Panini Prizm","Manga"],["Panini Prizm","Color Blast"]]};
+    const now = Date.now();
+    const title = (name, sport) => `2025-26 ${pick(sets[sport])} ${name} ${pick(extras)} #${1 + Math.floor(rnd()*200)}`;
+    const mk = (name, sport, k, kind) => {
+      const ch = rnd() < 0.12 ? pick(caseHits[sport]) : null;
+      return {id:`${name}-${kind}-${k}`, kind, title: ch ? `2025-26 ${ch[0]} ${name} ${ch[1]} SSP Case Hit` : title(name, sport), url:"https://www.ebay.com/", image:"",
+        bid: Math.round(rnd()*(ch ? 90000 : 15000))/100 + 0.99, bids: kind === "auction" ? (Math.floor(rnd()*3) ? Math.floor(rnd()*20) : 0) : 0,
+        best_offer: kind !== "auction" && rnd() < .5, shipping: pick([0,1.25,4.99]), condition: pick(["Ungraded","Graded"]),
+        listed: new Date(now - rnd()*(kind === "auction" ? 150 : 23)*HOUR).toISOString(),
+        end: kind === "auction" ? new Date(now + (0.3 + rnd()*150)*HOUR).toISOString() : null,
+        seller: pick(["cardshop_uk","breaks4you","prizm_kings","northpole_cards"]), feedback:"99.8", sport, case_hit: ch ? `${ch[0]} ${ch[1]}` : null};
+    };
+    const out = {generated_at: new Date(now - 12*60e3).toISOString(), players: players.map(([name, sport]) => {
+      const items = Array.from({length: 6 + Math.floor(rnd()*26)}, (_, k) => mk(name, sport, k, "auction"));
+      const buy_now = Array.from({length: Math.floor(rnd()*6)}, (_, k) => mk(name, sport, k, "buy_now"));
+      return {name, sport, count: items.length, items, buy_now_count: buy_now.length, buy_now};
+    })};
+    const others = ["Lamine Yamal","Kylian Mbappe","Cole Palmer","Jude Bellingham","Estevao","Florian Wirtz","Pau Cubarsi","Kenan Yildiz"];
+    const ci = [], cb = [];
+    others.forEach((n, k) => [0,1,2].forEach(j => {
+      const ch = pick(caseHits.soccer), kind = rnd() < .65 ? "auction" : "buy_now";
+      const it = {...mk(n, "soccer", `${k}-${j}`, kind), title:`2025-26 ${ch[0]} ${n} ${ch[1]} ${pick(["SSP","Case Hit","/50","PSA 10"])}`, case_hit:`${ch[0]} ${ch[1]}`};
+      (kind === "auction" ? ci : cb).push(it);
+    }));
+    out.case_hits = {items: ci, buy_now: cb, error: null};
+    const rareNames = ["Kenan Yildiz","Pau Cubarsi","Desire Doue","Arda Guler","Endrick","Jamal Musiala","Bukayo Saka","Rodrygo","Nico Williams","Alejandro Garnacho"];
+    const runs = ["Orange Refractor /25","Gold /50","Red /5","Superfractor 1/1","Black /10","Gold Wave /50","Green /15","Purple Shimmer /35"];
+    const ri = [], rb = [];
+    rareNames.forEach((n, k) => [0,1].forEach(j => {
+      const kind = rnd() < .55 ? "auction" : "buy_now";
+      const it = {...mk(n, "soccer", `r${k}-${j}`, kind), case_hit:null, title:`2025-26 ${pick(sets.soccer)} ${n} ${pick(runs)}`,
+                  listed: new Date(now - rnd()*22*HOUR).toISOString()};
+      it.serial = serialOf(it.title);
+      (kind === "auction" ? ri : rb).push(it);
+    }));
+    const one = {...mk("Lamine Yamal", "soccer", "one", "auction"), case_hit:null, title:"2025-26 Topps Chrome UCC Lamine Yamal Superfractor 1/1",
+                 listed: new Date(now - 3*HOUR).toISOString()};
+    one.serial = serialOf(one.title); ri.push(one);
+    out.rare = {items: ri, buy_now: rb, error: null, sport: "soccer"};
+    const lotTitles = [["Soccer card lot x40 Topps Chrome numbered /99 Yamal Bellingham", ["numbered","/99"]],
+                       ["Huge soccer lot 100 cards case hit SSP Kaboom inside", ["case hit","ssp"]],
+                       ["Premier League lot 25 cards auto rookie gold", ["auto","gold"]],
+                       ["Soccer PSA 10 graded lot x6 Messi Ronaldo", ["graded","psa 10"]],
+                       ["Mystery soccer lot rare refractors 1/1 chase", ["rare","1/1"]]];
+    out.lots = {items: lotTitles.slice(0, 3).map(([t, d], k) => ({...mk("Lot", "soccer", `l${k}`, "auction"), title:t, deal:d, case_hit:null})),
+                buy_now: lotTitles.slice(3).map(([t, d], k) => ({...mk("Lot", "soccer", `lb${k}`, "buy_now"), title:t, deal:d, case_hit:null})),
+                error: null, sport: "soccer"};
+    return out;
+  }
+
+  function startDemo() {
+    state.demo = true;
+    const data = demoData();
+    showApp();
+    setData(data);
+    setWatch({settings:{category_id:"64482", buy_now_hours:24, exclude_words:["reprint","digital","custom","you pick","u pick"]},
+              alerts:{case_hits:true, new_listings:true, buy_now_listings:true, ending_soon:false},
+              case_hits:{search_all:{soccer:true, basketball:false}, list:[
+                {sport:"soccer",set:"Topps Finest",insert:"Aura"},{sport:"soccer",set:"Topps Finest",insert:"The Man"},
+                {sport:"soccer",set:"Topps Chrome",insert:"Helix"},{sport:"soccer",set:"Panini Select",insert:"Stained Glass"},
+                {sport:"soccer",set:"Panini Prizm",insert:"Color Blast"},{sport:"basketball",set:"Topps Chrome",insert:"Glass Canvas"},
+                {sport:"basketball",set:"Panini Prizm",insert:"Manga"}]},
+              players: data.players.map(p => ({name:p.name, sport:p.sport}))});
+    status("warn", "Preview mode with made-up sample data. Connect your GitHub repo to see real listings.");
+  }
+
+  // ---------- events ----------
+  $("addSport").innerHTML = sportOptions(); $("fSport").innerHTML = sportOptions(); $("caseSport").innerHTML = sportOptions();
+  $("connectBtn").onclick = async () => {
+    $("connectErr").classList.add("hidden");
+    $("connectBtn").disabled = true;
+    try { await connect($("repoInput").value, $("tokenInput").value); }
+    catch (e) {
+      $("app").classList.add("hidden"); $("connect").classList.remove("hidden");
+      $("connectErr").textContent = e.status === 401 ? "That token didn't work. Check you copied all of it."
+        : e.status === 404 ? "Repository not found. Check the name and that the token has access to it."
+        : `Couldn't connect: ${e.message}`;
+      $("connectErr").classList.remove("hidden");
+    } finally { $("connectBtn").disabled = false; }
+  };
+  $("tokenInput").onkeydown = e => { if (e.key === "Enter") $("connectBtn").click(); };
+  $("demoBtn").onclick = startDemo;
+  $("disconnectBtn").onclick = $("disconnect2").onclick = () => { if (!state.demo) store.del("acw_token"); location.reload(); };
+  $("runBtn").onclick = runNow;
+
+  document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x => { x.classList.toggle("on", x === t); x.setAttribute("aria-selected", x === t); });
+    glide(t.parentElement);
+    $("tab-listings").classList.toggle("hidden", t.dataset.tab !== "listings");
+    $("tab-players").classList.toggle("hidden", t.dataset.tab !== "players");
+    if (t.dataset.tab === "players") { renderPlayers(); renderCases(); renderFeeds(); }
+    else render();
+    window.scrollTo({top:0});
+  });
+  $("typeSeg").onclick = e => {
+    const b = e.target.closest("button"); if (!b || b.dataset.type === state.type) return;
+    state.type = b.dataset.type; state.quick = null; $("who").value = "__all"; render();
+  };
+  $("pills").onclick = e => {
+    const b = e.target.closest(".pill"); if (!b) return;
+    if (b.dataset.sport) { state.sport = b.dataset.sport; $("who").value = "__all"; }
+    else state.quick = state.quick === b.dataset.quick ? null : b.dataset.quick;
+    render();
+  };
+  let typing;
+  ["q","maxPrice"].forEach(id => $(id).oninput = () => { clearTimeout(typing); typing = setTimeout(render, 140); });
+  ["sort","who"].forEach(id => $(id).onchange = render);
+
+  $("addBtn").onclick = addPlayer;
+  $("addName").onkeydown = e => { if (e.key === "Enter") addPlayer(); };
+  $("playerRows").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const i = Number(b.dataset.i), p = state.watch.players[i];
+    if (b.dataset.act === "edit") return editPlayer(i);
+    if (b.dataset.act === "pause") { if (p.paused) delete p.paused; else p.paused = true; }
+    if (b.dataset.act === "del") { if (!confirm(`Remove ${p.name}?`)) return; state.watch.players.splice(i, 1); }
+    renderPlayers(); updateSaveBar();
+  };
+  $("caseAdd").onclick = addCase;
+  ["caseSet","caseInsert"].forEach(id => $(id).onkeydown = e => { if (e.key === "Enter") addCase(); });
+  $("caseList").onclick = e => {
+    const b = e.target.closest("[data-case-del]"); if (!b) return;
+    state.watch.case_hits.list.splice(Number(b.dataset.caseDel), 1);
+    renderCases(); updateSaveBar();
+  };
+  $("caseSearch").onchange = e => {
+    const c = e.target.closest("[data-search]"); if (!c) return;
+    state.watch.case_hits.search_all[c.dataset.search] = c.checked;
+    updateSaveBar();
+  };
+  $("fSave").onclick = saveEdit;
+  $("fCancel").onclick = () => $("editDlg").close();
+  $("editDlg").onkeydown = e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); saveEdit(); } };
+  ["sCategory","sEndingWithin","sBinHours","sExclude"].forEach(id => $(id).oninput = readSettings);
+  ["aRare","aLots","aCase","aNew","aBin","aEnding"].forEach(id => $(id).onchange = readSettings);
+  ["rOn","rMax","rHours","rAlert","lOn","lHours","lMode"].forEach(id => $(id).onchange = readFeeds);
+  $("swOn").onchange = () => { state.watch.sweep.enabled = $("swOn").checked; updateSaveBar(); };
+  function addSweep() {
+    const n = $("swAdd").value.trim();
+    if (!n) { $("swAdd").focus(); return; }
+    if (/[,()]/.test(n)) { toast("Names can't contain commas or brackets"); return; }
+    const list = state.watch.sweep.players = state.watch.sweep.players || [...SWEEP_DEFAULT];
+    if (list.some(x => fold(x) === fold(n))) { toast("Already in the sweep"); return; }
+    list.push(n); $("swAdd").value = "";
+    renderFeeds(); updateSaveBar();
+  }
+  $("swBtn").onclick = addSweep;
+  let swTimer; $("swFind").oninput = () => { clearTimeout(swTimer); swTimer = setTimeout(renderFeeds, 120); };
+  $("swAdd").onkeydown = e => { if (e.key === "Enter") addSweep(); };
+  $("swList").onclick = e => {
+    const b = e.target.closest("[data-sw-del]"); if (!b) return;
+    state.watch.sweep.players.splice(Number(b.dataset.swDel), 1);
+    renderFeeds(); updateSaveBar();
+  };
+  $("kwBtn").onclick = addKeyword;
+  $("kwAdd").onkeydown = e => { if (e.key === "Enter") addKeyword(); };
+  $("kwList").onclick = e => {
+    const b = e.target.closest("[data-kw-del]"); if (!b) return;
+    state.watch.lots.keywords.splice(Number(b.dataset.kwDel), 1);
+    renderFeeds(); updateSaveBar();
+  };
+  $("saveBtn").onclick = saveWatchlist;
+  $("discardBtn").onclick = () => setWatch(JSON.parse(state.savedWatch));
+  window.addEventListener("beforeunload", e => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
+
+  // ---------- start ----------
+  const savedRepo = store.get("acw_repo"), savedToken = store.get("acw_token");
+  if (new URLSearchParams(location.search).has("demo")) startDemo();
+  else if (savedRepo && savedToken) {
+    $("repoInput").value = savedRepo;
+    connect(savedRepo, savedToken).catch(() => {
+      $("app").classList.add("hidden"); $("connect").classList.remove("hidden");
+      $("connectErr").textContent = "Your saved token stopped working. Paste a new one.";
+      $("connectErr").classList.remove("hidden");
+    });
+  } else $("connect").classList.remove("hidden");
+})();
+</script>
+</body>
+</html>
