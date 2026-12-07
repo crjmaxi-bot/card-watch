@@ -96,6 +96,14 @@ a{color:var(--pine)}
 .seg button.on{color:var(--text)}
 .seg button[data-type=rare].on{color:#6a4fd0}
 .seg button[data-type=lots].on{color:#2a6db0}
+.seg button[data-type=grade].on{color:#b5452f}
+.ribbon.grade{color:#5a1606;background:linear-gradient(110deg,#ffc9b8 0%,#ffe9c2 40%,#fff8ea 50%,#ffe9c2 60%,#ffc9b8 100%);background-size:250% 100%}
+.gbox{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:6px 0 2px;padding:7px 9px;background:var(--soft);border-radius:10px;font-size:12.5px}
+.gbox b{font-variant-numeric:tabular-nums}
+#gMin,#gMax{width:100%}
+.gbox .k{color:var(--muted)}
+.gbox .x{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;font-weight:600}
+.gbox .x a{color:var(--pine)}
 .seg .n{font-weight:500;opacity:.65;margin-left:5px;font-variant-numeric:tabular-nums}
 .seg button[data-type=case].on{color:var(--gold)}
 .short{display:none}
@@ -313,6 +321,7 @@ dialog h2{margin:0 0 14px;font-size:16px}
           <button role="tab" aria-selected="false" data-type="case">🔥 <span class="long">Case hits</span><span class="short">Case</span><span class="n" id="nCase">0</span></button>
           <button role="tab" aria-selected="false" data-type="rare" title="Numbered soccer cards, any player">💎 /<span id="rareMax">250</span><span class="n" id="nRare">0</span></button>
           <button role="tab" aria-selected="false" data-type="lots" title="Soccer lots with deal keywords, any player">📦 Lots<span class="n" id="nLots">0</span></button>
+          <button role="tab" aria-selected="false" data-type="grade" title="Raw Buy It Now cards worth grading: PSA 9 / PSA 10 prices and estimated gem rate">🎯 <span class="long">Grading</span><span class="short">Grade</span><span class="n" id="nGrade">0</span></button>
         </div>
         <span class="break" aria-hidden="true"></span>
         <input class="field" type="search" id="q" placeholder="Search titles: Prizm, auto, PSA 10, /99" aria-label="Search titles">
@@ -452,6 +461,36 @@ dialog h2{margin:0 0 14px;font-size:16px}
               </div>
             </details>
           </div>
+          <div class="panel">
+            <h2>🎯 Grading picks</h2>
+            <p class="help">Raw (ungraded) Buy It Now cards for big-name players, compared with PSA 9 and PSA 10 copies of the same card on eBay. Refreshed once a day by your first search (about 5 eBay calls per player).</p>
+            <label class="sw"><span><b>Find grading picks</b><small>Shown in the 🎯 view</small></span><input type="checkbox" id="gOn"></label>
+            <div class="two" style="margin-top:6px">
+              <label class="f">Raw price from $
+                <input class="field" type="number" id="gMin" min="0" step="1">
+              </label>
+              <label class="f">up to $
+                <input class="field" type="number" id="gMax" min="0" step="1">
+              </label>
+              <label class="f">Estimated gem rate at least
+                <select class="field" id="gGem"><option value="50">50%</option><option value="60">60%</option><option value="70">70%</option><option value="80">80%</option><option value="90">90%</option></select>
+              </label>
+              <label class="f">PSA copies needed
+                <select class="field" id="gN"><option value="2">2 or more</option><option value="3">3 or more</option><option value="5">5 or more</option><option value="10">10 or more</option></select>
+              </label>
+            </div>
+            <label class="sw"><span><b>Include my players</b><small>Search your own players too, not just the big names below</small></span><input type="checkbox" id="gMine"></label>
+            <details class="sweep">
+              <summary><span id="gCount">0</span> big-name players <span class="help">(tap to edit)</span></summary>
+              <div class="chips" id="gList"></div>
+              <div class="add" style="margin-top:8px">
+                <input class="field" id="gAdd" placeholder="Add a player, e.g. Pedri" aria-label="Add a big-name player">
+                <select class="field" id="gSport" aria-label="Sport"><option value="soccer">Soccer</option><option value="basketball">Basketball</option><option value="football">Football</option><option value="baseball">Baseball</option><option value="hockey">Hockey</option></select>
+                <button class="btn" id="gBtn">Add</button>
+              </div>
+            </details>
+            <p class="help" style="margin-top:8px">The gem rate is an <b>estimate</b>: the share of PSA copies listed on eBay right now that are PSA 10. It isn't PSA's population report, and PSA prices are asking prices, so tap "PSA 10 sold" on a card to check real sales.</p>
+          </div>
 
         </div>
       </div>
@@ -490,7 +529,9 @@ dialog h2{margin:0 0 14px;font-size:16px}
 <script>
 (() => {
   const WORKFLOW = "morning_auctions.yml";
-  const DASH_VERSION = "2026-12-07.1";   // bump on every change; the page checks GitHub for a newer one
+  const DASH_VERSION = "2026-12-07.2";
+  const GRADING_DEFAULT = [..."Lionel Messi|Cristiano Ronaldo|Erling Haaland|Kylian Mbappe|Lamine Yamal|Jude Bellingham|Vinicius Junior|Mohamed Salah|Bukayo Saka|Jamal Musiala|Florian Wirtz|Cole Palmer|Phil Foden|Pedri|Harry Kane|Kevin De Bruyne|Endrick|Kobbie Mainoo|Alejandro Garnacho|Federico Valverde".split("|").map(n => [n, "soccer"]),
+    ..."LeBron James|Stephen Curry|Kevin Durant|Giannis Antetokounmpo|Luka Doncic|Nikola Jokic|Shai Gilgeous-Alexander|Anthony Edwards|Jayson Tatum|Ja Morant|Cooper Flagg|Caitlin Clark|Michael Jordan|Kobe Bryant|Paolo Banchero|Chet Holmgren".split("|").map(n => [n, "basketball"])];   // bump on every change; the page checks GitHub for a newer one
   const PAGE = 48;
   const HOUR = 3600e3, DAY = 24 * HOUR;
   const SPORTS = {soccer:"⚽ Soccer", basketball:"🏀 Basketball", football:"🏈 Football", baseball:"⚾ Baseball", hockey:"🏒 Hockey", other:"Other"};
@@ -639,7 +680,8 @@ dialog h2{margin:0 0 14px;font-size:16px}
     for (const x of rare.values()) { x.serial = x.serial ?? serialOf(x.title); x._feed = !x.player; }
     const lots = [...(data?.lots?.items || []), ...(data?.lots?.buy_now || [])]
       .map(it => ({...prep(it, "", sportOf(it), it.kind === "buy_now" ? "bin" : "auction"), _feed: true}));
-    state.base = {auction, bin, case: [...cases.values()], rare: [...rare.values()].filter(x => x.serial && x.serial <= maxSerial), lots};
+    const grade = (data?.grading?.picks || []).map(it => prep(it, it.player, it.sport || "soccer", "bin"));
+    state.base = {auction, bin, case: [...cases.values()], rare: [...rare.values()].filter(x => x.serial && x.serial <= maxSerial), lots, grade};
   }
 
   async function loadData(quiet) {
@@ -679,6 +721,8 @@ dialog h2{margin:0 0 14px;font-size:16px}
     w.sweep = {enabled:true, lots:false, ...(w.sweep || {})};
     if (!Array.isArray(w.sweep.players)) w.sweep.players = [...SWEEP_DEFAULT];
     w.lots = {enabled:true, sport:"soccer", hours:168, mode:"all", keywords:["numbered","serial","#'d","case hit","ssp","short print","rare","1/1","auto","autograph","patch","superfractor","graded","psa 10"], ...(w.lots || {})};
+    w.grading = {enabled:true, min_price:10, max_price:200, min_gem:60, min_graded:3, include_my_players:true, ...(w.grading || {})};
+    if (!Array.isArray(w.grading.players)) w.grading.players = GRADING_DEFAULT.map(([name, sport]) => ({name, sport}));
     state.watch = w;
     state.savedWatch = JSON.stringify(w);
     if (state.data) setData(state.data);
@@ -778,6 +822,8 @@ dialog h2{margin:0 0 14px;font-size:16px}
     priceLow:  ["Price: low to high", (a,b) => (a.bid ?? 0) - (b.bid ?? 0)],
     priceHigh: ["Price: high to low", (a,b) => (b.bid ?? 0) - (a.bid ?? 0)],
     bids:      ["Most bids",          (a,b) => (b.bids || 0) - (a.bids || 0)],
+    ratio:     ["Best PSA 10 value",  (a,b) => (b.grading?.ratio ?? 0) - (a.grading?.ratio ?? 0)],
+    gem:       ["Highest gem rate",   (a,b) => (b.grading?.gem ?? 0) - (a.grading?.gem ?? 0) || (b.grading?.ratio ?? 0) - (a.grading?.ratio ?? 0)],
     serial:    ["Lowest print run",   (a,b) => (a.serial ?? 999) - (b.serial ?? 999) || (b._listed ?? 0) - (a._listed ?? 0)],
   };
 
@@ -795,6 +841,7 @@ dialog h2{margin:0 0 14px;font-size:16px}
                : state.type === "case" ? ["listed","ending","priceLow","priceHigh"]
                : state.type === "rare" ? ["serial","listed","ending","priceLow","priceHigh"]
                : state.type === "lots" ? ["listed","ending","priceLow","priceHigh"]
+               : state.type === "grade" ? ["ratio","gem","priceLow","priceHigh","listed"]
                : ["ending","listed","priceLow","priceHigh","bids"];
     const cur = state.sortFor === state.type ? $("sort").value : keys[0];
     state.sortFor = state.type;
@@ -823,7 +870,7 @@ dialog h2{margin:0 0 14px;font-size:16px}
     const key = i => isCase ? i.case_hit : i.player;
     const counts = {};
     all.forEach(i => { const k = key(i); if (k) counts[k] = (counts[k] || 0) + 1; });
-    let names = isCase ? Object.keys(counts).sort() :
+    let names = isCase || state.type === "grade" ? Object.keys(counts).sort() :
       (state.watch ? state.watch.players.filter(p => state.sport === "all" || sportOf(p) === state.sport).map(p => p.name)
                    : [...new Set(all.map(i => i.player))]);
     const cur = $("who").value || "__all";
@@ -836,6 +883,7 @@ dialog h2{margin:0 0 14px;font-size:16px}
     const present = new Set();
     (state.watch?.players || []).forEach(p => present.add(sportOf(p)));
     (state.base?.case || []).forEach(i => present.add(i.sport));
+    (state.base?.grade || []).forEach(i => present.add(i.sport));
     const list = Object.keys(SPORTS).filter(s => present.has(s));
     if (!list.includes(state.sport)) state.sport = "all";
     $("sportPills").innerHTML = list.length < 2 ? "" :
@@ -863,6 +911,7 @@ dialog h2{margin:0 0 14px;font-size:16px}
       !bin && i._new && state.type !== "rare" && state.type !== "lots" ? `<span class="tag new">NEW</span>` : "",
     ].join("");
     const ribbon = i.case_hit ? `<div class="ribbon" title="${esc(i.case_hit)}">🔥 Case hit · ${esc(insertName(i.case_hit))}</div>`
+      : state.type === "grade" && i.grading ? `<div class="ribbon grade">🎯 Est. gem rate ${i.grading.gem}% · ${i.grading.n10} of ${i.grading.graded} PSA</div>`
       : state.type === "lots" ? `<div class="ribbon lot" title="${esc((i.deal || []).join(", "))}">📦 Lot${i.deal?.length ? " · " + esc(i.deal.slice(0, 3).join(" · ")) : ""}</div>`
       : numbered ? `<div class="ribbon rare ${serial === 1 ? "one" : ""}">💎 ${serial === 1 ? "One of one" : `Numbered /${serial}`}</div>` : "";
     const right = bin
@@ -873,7 +922,14 @@ dialog h2{margin:0 0 14px;font-size:16px}
     const foot = bin ? (i.seller ? `${esc(i.seller)}${i.feedback ? ` (${esc(i.feedback)}%)` : ""}` : "")
                      : `Ends ${i._end ? fmtDate(i._end) : "?"}${i.buy_it_now ? ` · BIN ${usd(i.buy_it_now)}` : ""}`;
     const whoLine = i.player ? esc(i.player) : `<span class="sp">${state.type === "lots" || i.deal ? "Soccer lot" : "Any player"}</span>`;
-    const found = "";
+    const g = state.type === "grade" ? i.grading : null;
+    const ebay = (q, sold) => `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(q)}${sold ? "&LH_Sold=1&LH_Complete=1" : ""}`;
+    const found = g ? `</div><div class="gbox">
+        <span class="k">Raw + ship</span><b>${usd(g.cost)}</b>
+        <span class="k">PSA 9 listed</span><b>${g.psa9 != null ? `${usd(g.psa9)} <small class="k">(${g.psa9_n})</small>` : "–"}</b>
+        <span class="k">PSA 10 listed</span><b>${usd(g.psa10)} <small class="k">(${g.psa10_n}, low ${usd(g.psa10_low)})</small></b>
+        <span class="k">PSA 10 vs raw</span><b>${g.ratio != null ? g.ratio + "×" : "–"}</b>
+        <span class="x"><a href="${esc(ebay(g.search + " psa 10", true))}" target="_blank" rel="noopener">PSA 10 sold ↗</a><a href="${esc(ebay(g.search + " psa 9", true))}" target="_blank" rel="noopener">PSA 9 sold ↗</a><a href="${esc(ebay(g.search + " psa", false))}" target="_blank" rel="noopener">PSA listings ↗</a></span>` : "";
     return `<article class="card ${i.case_hit ? "case" : numbered ? "rare" : ""}" style="--d:${Math.min(k, 14) * 32}ms">
       <a class="thumb ${i.image ? "" : "loaded"}" href="${esc(i.url)}" target="_blank" rel="noopener" aria-label="Open on eBay: ${esc(i.title)}">
         ${i.image ? `<img src="${esc(i.image)}" alt="" loading="lazy" decoding="async">` : `<span class="ph">No photo</span>`}
@@ -901,7 +957,8 @@ dialog h2{margin:0 0 14px;font-size:16px}
     const base = state.base || {auction:[], bin:[], case:[]};
     const bySport = arr => state.sport === "all" ? arr : arr.filter(i => i.sport === state.sport);
     const auctions = bySport(live(base.auction)), bins = bySport(live(base.bin)), cases = bySport(live(base.case));
-    const rares = bySport(live(base.rare || [])), lotsAll = bySport(live(base.lots || []));
+    const rares = bySport(live(base.rare || [])), lotsAll = bySport(live(base.lots || [])), grades = bySport(live(base.grade || []));
+    $("nGrade").textContent = grades.length;
     $("nAuction").textContent = auctions.length;
     $("nBin").textContent = bins.length;
     $("nCase").textContent = cases.length;
@@ -917,9 +974,9 @@ dialog h2{margin:0 0 14px;font-size:16px}
     renderUpdated();
     renderSortOptions();
 
-    const all = {auction: auctions, bin: bins, case: cases, rare: rares, lots: lotsAll}[state.type];
+    const all = {auction: auctions, bin: bins, case: cases, rare: rares, lots: lotsAll, grade: grades}[state.type];
     const pills = {new: state.type === "auction", ending: state.type !== "bin", nobids: state.type === "auction",
-                   mine: state.type === "case" || state.type === "rare", deals: state.type === "lots"};
+                   mine: state.type === "case" || state.type === "rare" || state.type === "grade", deals: state.type === "lots"};
     if (state.quick && !pills[state.quick]) state.quick = null;
     document.querySelectorAll("[data-quick]").forEach(b => {
       b.classList.toggle("hidden", !pills[b.dataset.quick]);
@@ -954,11 +1011,13 @@ dialog h2{margin:0 0 14px;font-size:16px}
     const label = {bin: `Buy It Now listing${n === 1 ? "" : "s"}`, case: `case hit${n === 1 ? "" : "s"}`,
                    rare: `numbered soccer card${n === 1 ? "" : "s"} (every live auction + Buy It Nows from the last ${state.watch?.rare?.hours ?? 24}h)`,
                    lots: `soccer lot${n === 1 ? "" : "s"} (every live auction + Buy It Nows from the last ${lotWindow()})`,
+                   grade: `grading pick${n === 1 ? "" : "s"} (raw Buy It Now, estimated gem rate ${state.watch?.grading?.min_gem ?? 60}%+${state.data?.grading?.generated_at ? ", refreshed " + ago(Date.parse(state.data.grading.generated_at)) : ""})`,
                    auction: `auction${n === 1 ? "" : "s"}`}[state.type];
     const errs = (state.data?.players || []).filter(p => p.error).map(p => p.name);
     if (state.data?.case_hits?.error) errs.push("some case hits");
     if (state.type === "rare" && state.data?.rare?.error) errs.push("numbered cards");
     if (state.type === "lots" && state.data?.lots?.error) errs.push("lots");
+    if (state.type === "grade" && state.data?.grading?.error) errs.push("some grading players");
     const split = (state.type === "rare" || state.type === "case") && n
       ? (() => { const any = state.list.filter(i => !i.player).length;
                  return ` · <b>${any.toLocaleString()}</b> from any player · <b>${(n - any).toLocaleString()}</b> from your players`; })() : "";
@@ -967,9 +1026,11 @@ dialog h2{margin:0 0 14px;font-size:16px}
     const grid = $("grid");
     if (state.loading) { grid.innerHTML = `<div class="skel"></div>`.repeat(8); state.shown = 0; return; }
     if (!n) {
-      const off = (state.type === "rare" && state.watch?.rare?.enabled === false) || (state.type === "lots" && state.watch?.lots?.enabled === false);
-      grid.innerHTML = `<div class="empty"><b>${state.type === "case" ? "🎁" : state.type === "rare" ? "💎" : state.type === "lots" ? "📦" : "❄"}</b>${
+      const off = (state.type === "rare" && state.watch?.rare?.enabled === false) || (state.type === "lots" && state.watch?.lots?.enabled === false)
+        || (state.type === "grade" && state.watch?.grading?.enabled === false);
+      grid.innerHTML = `<div class="empty"><b>${state.type === "case" ? "🎁" : state.type === "rare" ? "💎" : state.type === "lots" ? "📦" : state.type === "grade" ? "🎯" : "❄"}</b>${
         off ? "This search is switched off under Players &amp; settings." :
+        state.type === "grade" && state.data && !state.data.grading ? "No grading picks yet. They are found by the first search of the day (Search eBay now)." :
         state.data ? "Nothing matches these filters." : "No results yet."}</div>`;
       state.shown = 0; return;
     }
@@ -1067,6 +1128,12 @@ dialog h2{margin:0 0 14px;font-size:16px}
     $("swList").innerHTML = matches.slice(0, 200).map(([n, i]) => `<span class="chip">${esc(n)}<button data-sw-del="${i}" aria-label="Remove ${esc(n)}">×</button></span>`).join("")
       + (matches.length > 200 ? `<span class="help" style="margin:4px">…and ${(matches.length - 200).toLocaleString()} more. Type to find one.</span>` : "")
       + (!matches.length ? `<span class="help">No match.</span>` : "");
+    const g = state.watch.grading;
+    $("gOn").checked = g.enabled !== false; $("gMin").value = g.min_price ?? ""; $("gMax").value = g.max_price ?? "";
+    $("gGem").value = String(g.min_gem ?? 60); $("gN").value = String(g.min_graded ?? 3); $("gMine").checked = g.include_my_players !== false;
+    $("gCount").textContent = g.players.length;
+    $("gList").innerHTML = g.players.map((p, i) => `<span class="chip">${esc(p.name)} <span title="${esc(SPORTS[p.sport] || "")}">${esc((SPORTS[p.sport] || "").split(" ")[0])}</span><button data-g-del="${i}" aria-label="Remove ${esc(p.name)}">×</button></span>`).join("")
+      || `<span class="help">No big-name players yet.</span>`;
     $("kwList").innerHTML = (l.keywords || []).map((k, i) => `<span class="chip">${esc(k)}<button data-kw-del="${i}" aria-label="Remove ${esc(k)}">×</button></span>`).join("")
       || `<span class="help">No keywords: every lot would match nothing.</span>`;
   }
@@ -1074,6 +1141,9 @@ dialog h2{margin:0 0 14px;font-size:16px}
     Object.assign(state.watch.rare, {enabled: $("rOn").checked, max_serial: Number($("rMax").value), hours: Number($("rHours").value),
                                      alert_max_serial: Number($("rAlert").value)});
     Object.assign(state.watch.lots, {enabled: $("lOn").checked, hours: Number($("lHours").value), mode: $("lMode").value});
+    const num = id => $(id).value === "" ? null : Math.max(0, Number($(id).value));
+    Object.assign(state.watch.grading, {enabled: $("gOn").checked, min_price: num("gMin"), max_price: num("gMax"),
+                                        min_gem: Number($("gGem").value), min_graded: Number($("gN").value), include_my_players: $("gMine").checked});
     updateSaveBar();
     if (state.data) { setData(state.data); }
   }
@@ -1312,6 +1382,13 @@ dialog h2{margin:0 0 14px;font-size:16px}
     out.lots = {items: lotTitles.slice(0, 3).map(([t, d], k) => ({...mk("Lot", "soccer", `l${k}`, "auction"), title:t, deal:d, case_hit:null})),
                 buy_now: lotTitles.slice(3).map(([t, d], k) => ({...mk("Lot", "soccer", `lb${k}`, "buy_now"), title:t, deal:d, case_hit:null})),
                 error: null, sport: "soccer"};
+    const gp = [["Lamine Yamal","soccer","2023 Topps Chrome UEFA #150 RC",45,4,290,120,75,4,3],["Jude Bellingham","soccer","2020 Topps Chrome Bundesliga #57 RC",38,0,210,85,67,9,6],
+                ["Cooper Flagg","basketball","2025 Bowman Chrome University #1",60,5,240,95,71,7,5],["Stephen Curry","basketball","2009 Topps #321 RC",180,0,900,320,62,13,8],
+                ["Erling Haaland","soccer","2020 Topps Chrome UEFA #18 Refractor",95,3,410,160,80,5,4]];
+    out.grading = {generated_at: new Date(now - 3*HOUR).toISOString(), error: null, picks: gp.map(([n, sp, c, raw, ship, p10, p9, gem, tot, n10], k) => ({
+      ...mk(n, sp, `g${k}`, "buy_now"), case_hit: null, condition: "Ungraded", title: `${c.split(" #")[0].replace(/^(\d{4}) /, "$1 ")} ${n} #${c.split("#")[1]}`, bid: raw, shipping: ship, player: n,
+      grading: {cost: raw + ship, gem, graded: tot, n10, n9: tot - n10, psa10: p10, psa10_n: Math.max(1, n10 - 1), psa10_low: Math.round(p10 * .85), psa9: p9, psa9_n: Math.max(1, tot - n10),
+                ratio: Math.round(p10 / (raw + ship) * 10) / 10, card: c, search: `${n} ${c}`}}))};
     return out;
   }
 
@@ -1400,7 +1477,22 @@ dialog h2{margin:0 0 14px;font-size:16px}
   $("editDlg").onkeydown = e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); saveEdit(); } };
   ["sCategory","sEndingWithin","sBinHours","sExclude"].forEach(id => $(id).oninput = readSettings);
   ["aRare","aLots","aCase","aNew","aBin","aEnding"].forEach(id => $(id).onchange = readSettings);
-  ["rOn","rMax","rHours","rAlert","lOn","lHours","lMode"].forEach(id => $(id).onchange = readFeeds);
+  ["rOn","rMax","rHours","rAlert","lOn","lHours","lMode","gOn","gMin","gMax","gGem","gN","gMine"].forEach(id => $(id).onchange = readFeeds);
+  function addGradePlayer() {
+    const n = $("gAdd").value.trim();
+    if (!n) { $("gAdd").focus(); return; }
+    const list = state.watch.grading.players;
+    if (list.some(p => fold(p.name) === fold(n))) { toast("Already on the list"); return; }
+    list.push({name: n, sport: $("gSport").value}); $("gAdd").value = "";
+    renderFeeds(); updateSaveBar();
+  }
+  $("gBtn").onclick = addGradePlayer;
+  $("gAdd").onkeydown = e => { if (e.key === "Enter") addGradePlayer(); };
+  $("gList").onclick = e => {
+    const b = e.target.closest("[data-g-del]"); if (!b) return;
+    state.watch.grading.players.splice(Number(b.dataset.gDel), 1);
+    renderFeeds(); updateSaveBar();
+  };
   $("swOn").onchange = () => { state.watch.sweep.enabled = $("swOn").checked; updateSaveBar(); };
   function addSweep() {
     const n = $("swAdd").value.trim();
